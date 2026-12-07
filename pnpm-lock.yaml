@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@mieweb/ui': 0.11.0-dev.69
+  '@mieweb/ui': 0.12.1-dev.20
   axios: 1.13.6
   '@xhmikosr/decompress': 11.1.4
   shell-quote: 1.10.0
@@ -29,8 +29,8 @@ importers:
   .:
     dependencies:
       '@mieweb/ui':
-        specifier: 0.11.0-dev.69
-        version: 0.11.0-dev.69(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+        specifier: 0.12.1-dev.20
+        version: 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
       react:
         specifier: ^19.2.4
         version: 19.2.8
@@ -193,11 +193,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/renderer
       '@kerebron/wasm':
-        specifier: ^0.8.10
-        version: 0.8.10
+        specifier: ^0.8.12
+        version: 0.8.12
       '@mieweb/ui':
-        specifier: 0.11.0-dev.69
-        version: 0.11.0-dev.69(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.10)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+        specifier: 0.12.1-dev.20
+        version: 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
       js-yaml:
         specifier: ^5.2.3
         version: 5.2.3
@@ -283,8 +283,8 @@ importers:
         specifier: workspace:*
         version: link:../styles
       '@mieweb/ui':
-        specifier: 0.11.0-dev.69
-        version: 0.11.0-dev.69(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+        specifier: 0.12.1-dev.20
+        version: 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
       '@monaco-editor/react':
         specifier: ^4.7.0
         version: 4.7.0(monaco-editor@0.56.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
@@ -364,8 +364,8 @@ importers:
         specifier: workspace:*
         version: link:../fields
       '@mieweb/ui':
-        specifier: 0.11.0-dev.69
-        version: 0.11.0-dev.69(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+        specifier: 0.12.1-dev.20
+        version: 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
       lucide-react:
         specifier: ^1.31.0
         version: 1.31.0(react@19.2.8)
@@ -419,8 +419,8 @@ importers:
         specifier: workspace:*
         version: link:../styles
       '@mieweb/ui':
-        specifier: 0.11.0-dev.69
-        version: 0.11.0-dev.69(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+        specifier: 0.12.1-dev.20
+        version: 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
       lucide-react:
         specifier: ^1.31.0
         version: 1.31.0(react@19.2.8)
@@ -468,8 +468,8 @@ importers:
         specifier: 1.6.0
         version: 1.6.0(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(@types/react@19.2.18)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(datavis-ace@4.1.0)(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(redux@5.0.1)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)(typescript@6.0.3)
       '@mieweb/ui':
-        specifier: 0.11.0-dev.69
-        version: 0.11.0-dev.69(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+        specifier: 0.12.1-dev.20
+        version: 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
       '@react-pdf/renderer':
         specifier: ^4.9.0
         version: 4.9.0(react@19.2.8)
@@ -2103,9 +2103,6 @@ packages:
   '@kerebron/editor-kits@0.8.12':
     resolution: {integrity: sha512-1Khn/IInsBiLOH/bHaLOWkKYH76GTBburkGboxozVag2Y3sB/aLEido7QPQ49ipw2tdvDeogLMqQyZBMWS8ijA==}
 
-  '@kerebron/editor@0.8.10':
-    resolution: {integrity: sha512-bppbQgj4U/2/chWWtEIYdnA4Gsx6KpIUaPbQKsInm4tRF5TZMH/+A88kaD9iIjkJP6Rm+g01AmqLE/Cyd9e/Bg==}
-
   '@kerebron/editor@0.8.12':
     resolution: {integrity: sha512-MJ7DKNsHRkB4NSZw8DhdhxkUah4RAOGxNAyYoBl3katZhE2h6dUoUB+CRnU3diVNL1xqrzgyatbQc3OI7mgBFg==}
 
@@ -2142,14 +2139,8 @@ packages:
   '@kerebron/tree-sitter@0.8.12':
     resolution: {integrity: sha512-5z00zgr/mncW7vBh8SA+nmcaHBe7KSM1LBCvhbG21H5bA8mRb26tlxYoA8TK4jyg1EvDkkfRqzffZFTbZ8t9ag==}
 
-  '@kerebron/wasm@0.8.10':
-    resolution: {integrity: sha512-/f5JBs0fsw0GUMO+cTSfMxM0eaHqTnOm8wX2zA0OdkJh4DW2WvqK5oRH2tT8jSGD65lL7YC8xX/ykw9vHdMKKg==}
-
   '@kerebron/wasm@0.8.12':
     resolution: {integrity: sha512-NzPSwsvjxfMnpJvtnCm4TbIo2Y9fFN31XOq+VapH/UJKU+T9CGmRkRIJh7Dstxf2Nm9znifU7fAtyO9tN0RgeQ==}
-
-  '@kerebron/workspace@0.8.10':
-    resolution: {integrity: sha512-Cw6TG8aWDiE4kPJYSD6joE5wxKyDK3wwhl8VsGOT3bm+Ve1hsVkJVM3uC1XvA66n+06QA7caRSuAHLIcSGAarg==}
 
   '@kerebron/workspace@0.8.12':
     resolution: {integrity: sha512-mooXztxVBVz/jUjgY9RWe3lfDrfm/2n05FR4x1gfo0I3gp2jw/aM2EvairxAsiUkNPG+u/YVwlN/TBZRCg+TiQ==}
@@ -2209,8 +2200,8 @@ packages:
       mustache:
         optional: true
 
-  '@mieweb/ui@0.11.0-dev.69':
-    resolution: {integrity: sha512-xuv4ww/rzR7eV+AbW5MYQunAcb4KHMj9RPjoOFD3qx+dfkEyiTJOmKQR4lS46T/ynQCuiJj3MOf1xtbYq7uVEQ==}
+  '@mieweb/ui@0.12.1-dev.20':
+    resolution: {integrity: sha512-bmWgWtOl0IscwKy1hvQPUmx0MwjLRAGSYj4LSOd6kjRxsWUWIcoWdqQXuC7nRQrv7rW6JMxuBOGHLKnWji3b4A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -5341,8 +5332,8 @@ packages:
   dompurify@3.4.13:
     resolution: {integrity: sha512-2vmYIoqjze2d+kakP8S/nS5shfsl587kzwEjcGlTdiksUVgFHnFCsLYDVj/JNqJVOQZGSYBTmuycv0PodwmnMQ==}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
+  dompurify@3.5.1:
+    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
   domutils@2.8.0:
     resolution: {integrity: sha512-w96Cjofp72M5IIhpjgobBimYEfoPjx1Vx0BSX9P30WBdZW2WIKU0T1Bd0kz2eNZ9ikjKgHbEyKx8BB6H1L3h3A==}
@@ -12466,14 +12457,6 @@ snapshots:
     transitivePeerDependencies:
       - svelte
 
-  '@kerebron/editor@0.8.10':
-    dependencies:
-      '@kerebron/workspace': 0.8.10
-      prosemirror-model: 1.25.9
-      prosemirror-state: 1.4.3
-      prosemirror-transform: 1.10.4
-      prosemirror-view: 1.40.0
-
   '@kerebron/editor@0.8.12':
     dependencies:
       '@kerebron/workspace': 0.8.12
@@ -12563,15 +12546,9 @@ snapshots:
     dependencies:
       web-tree-sitter: 0.26.12
 
-  '@kerebron/wasm@0.8.10':
-    dependencies:
-      '@kerebron/editor': 0.8.10
-
   '@kerebron/wasm@0.8.12':
     dependencies:
       '@kerebron/editor': 0.8.12
-
-  '@kerebron/workspace@0.8.10': {}
 
   '@kerebron/workspace@0.8.12': {}
 
@@ -12687,7 +12664,7 @@ snapshots:
       '@dnd-kit/core': 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@dnd-kit/sortable': 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
       '@dnd-kit/utilities': 3.2.2(react@19.2.8)
-      '@mieweb/ui': 0.11.0-dev.69(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+      '@mieweb/ui': 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
       datavis-ace: 4.1.0
       i18next: 26.3.6(typescript@6.0.3)
       lucide-react: 1.31.0(react@19.2.8)
@@ -12743,56 +12720,7 @@ snapshots:
     optionalDependencies:
       marked: 17.0.6
 
-  '@mieweb/ui@0.11.0-dev.69(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.10)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)':
-    dependencies:
-      '@dnd-kit/core': 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/sortable': 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
-      '@dnd-kit/utilities': 3.2.2(react@19.2.8)
-      '@kerebron/editor': 0.8.12
-      '@kerebron/editor-kits': 0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0))
-      '@kerebron/extension-basic-editor': 0.8.12
-      '@kerebron/extension-menu': 0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9)
-      '@kerebron/wasm': 0.8.10
-      '@mieweb/templit': 0.2.0(marked@17.0.6)
-      '@swc/helpers': 0.5.23
-      '@tanstack/react-virtual': 3.14.26(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      class-variance-authority: 0.7.1
-      clsx: 2.1.1
-      datavis-ace: 4.1.0
-      dompurify: 3.4.17
-      google-libphonenumber: 3.2.48
-      highlight.js: 11.12.0
-      lucide-react: 0.562.0(react@19.2.8)
-      luxon: 3.7.2
-      marked: 17.0.6
-      onnxruntime-web: 1.30.0
-      prosemirror-model: 1.25.9
-      prosemirror-state: 1.4.3
-      prosemirror-view: 1.42.3
-      react: 19.2.8
-      react-dom: 19.2.8(react@19.2.8)
-      tailwind-merge: 2.6.1
-      yaml: 2.9.1
-    optionalDependencies:
-      '@esheet/builder': link:packages/builder
-      '@esheet/core': link:packages/core
-      '@esheet/fields': link:packages/fields
-      '@esheet/renderer': link:packages/renderer
-      ag-grid-community: 35.3.1
-      ag-grid-react: 35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      js-yaml: 5.2.3
-      katex: 0.16.47
-      mermaid: 11.16.1
-      papaparse: 5.5.4
-      react-markdown: 10.1.0(@types/react@19.2.18)(react@19.2.8)
-      rehype-sanitize: 6.0.0
-      remark-gfm: 4.0.1
-    transitivePeerDependencies:
-      - handlebars
-      - liquidjs
-      - mustache
-
-  '@mieweb/ui@0.11.0-dev.69(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)':
+  '@mieweb/ui@0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)':
     dependencies:
       '@dnd-kit/core': 6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@dnd-kit/sortable': 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
@@ -12808,7 +12736,8 @@ snapshots:
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       datavis-ace: 4.1.0
-      dompurify: 3.4.17
+      decode-named-character-reference: 1.3.0
+      dompurify: 3.5.1
       google-libphonenumber: 3.2.48
       highlight.js: 11.12.0
       lucide-react: 0.562.0(react@19.2.8)
@@ -12823,6 +12752,7 @@ snapshots:
       tailwind-merge: 2.6.1
       yaml: 2.9.1
     optionalDependencies:
+      '@esheet/builder': link:packages/builder
       '@esheet/core': link:packages/core
       '@esheet/fields': link:packages/fields
       '@esheet/renderer': link:packages/renderer
@@ -15997,7 +15927,7 @@ snapshots:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
-  dompurify@3.4.17:
+  dompurify@3.5.1:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -18502,17 +18432,6 @@ snapshots:
       html-minifier-terser: 7.2.0
       postcss: 8.5.26
 
-  minimizer-webpack-plugin@5.6.1(@swc/core@1.15.47(@swc/helpers@0.5.23))(postcss@8.5.26)(webpack@5.109.2(@swc/core@1.15.47(@swc/helpers@0.5.23))(postcss@8.5.26)):
-    dependencies:
-      '@jridgewell/trace-mapping': 0.3.31
-      jest-worker: 27.5.1
-      schema-utils: 4.3.3
-      terser: 5.50.0
-      webpack: 5.109.2(@swc/core@1.15.47(@swc/helpers@0.5.23))(postcss@8.5.26)
-    optionalDependencies:
-      '@swc/core': 1.15.47(@swc/helpers@0.5.23)
-      postcss: 8.5.26
-
   minimizer-webpack-plugin@5.6.1(@swc/core@1.15.8(@swc/helpers@0.5.18))(webpack@5.109.2(@swc/core@1.15.8(@swc/helpers@0.5.18))):
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
@@ -18535,7 +18454,7 @@ snapshots:
 
   monaco-editor@0.56.0:
     dependencies:
-      dompurify: 3.4.17
+      dompurify: 3.5.1
       marked: 14.0.0
 
   mri@1.2.0: {}
@@ -21256,7 +21175,7 @@ snapshots:
       events: 3.3.0
       graceful-fs: 4.2.11
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.6.1(@swc/core@1.15.47(@swc/helpers@0.5.23))(postcss@8.5.26)(webpack@5.109.2(@swc/core@1.15.47(@swc/helpers@0.5.23))(postcss@8.5.26))
+      minimizer-webpack-plugin: 5.6.1(@swc/core@1.15.47(@swc/helpers@0.5.23))(clean-css@5.3.3)(cssnano@6.1.2(postcss@8.5.26))(html-minifier-terser@7.2.0)(postcss@8.5.26)(webpack@5.109.2(@swc/core@1.15.47(@swc/helpers@0.5.23))(postcss@8.5.26))
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.3
