@@ -146,7 +146,7 @@ The renderer uses the same field components from `@esheet/fields` as the builder
 
 ## Present a field with a host control
 
-Pass `fieldComponents` to an `EsheetRenderer` to select a component by a question or section ID in the authored definition. The component receives the usual `FieldComponentProps`, including the current response, `isReadOnly`, and `onResponse`. A section also receives `nestedChildren`. Fields keep their original IDs in validation and exported responses. Other renderer instances use their own field components.
+Pass `fieldComponents` to an `EsheetRenderer` to select a component by a question or section ID in the authored definition. The component receives the usual `FieldComponentProps`, including the current response, `isReadOnly`, and `onResponse`. A section also receives `nestedChildren`. Fields keep their original IDs in validation and exported responses. Other renderer instances use their own field components. Give the answer control an instance-prefixed ID ending in `-answer-<fieldId>` so the renderer can link it to a collaboration proposal’s accessible description.
 
 ```tsx
 import type { FieldComponentProps } from '@esheet/core';
@@ -154,6 +154,7 @@ import { EsheetRenderer } from '@esheet/renderer';
 
 function WorkEmail({
   field,
+  form,
   response,
   onResponse,
   isReadOnly,
@@ -164,6 +165,7 @@ function WorkEmail({
     <label>
       {field.definition.question}
       <input
+        id={`${form.getState().instanceId}-answer-${field.definition.id}`}
         type="email"
         value={response?.answer ?? ''}
         readOnly={isReadOnly}
