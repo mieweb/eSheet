@@ -33,6 +33,11 @@ import {
   type RendererPageNavigation,
 } from './components/RendererBody.js';
 
+import {
+  FieldComponentsContext,
+  type RendererFieldComponents,
+} from './components/FieldNode.js';
+
 export interface EsheetRendererProps {
   /** Form definition — accepts FormDefinition, SurveyJS schema, MCP elicitation envelope,
    *  or any of the above as a YAML/JSON string. Auto-detected and converted internally.
@@ -105,6 +110,8 @@ export interface EsheetRendererProps {
    * host syncing the URL cannot loop (issue #147).
    */
   onPageChange?: (pageId: string, pageIndex: number) => void;
+  /** Present specific questions or sections with host controls. Keys are native field IDs. */
+  fieldComponents?: RendererFieldComponents;
   /** Optional wrappers supplied by field add-ons. */
   fieldProviders?: readonly FieldProvider[];
   /**
@@ -240,14 +247,16 @@ export const EsheetRenderer = React.forwardRef<
   return (
     <FormStoreContext.Provider value={formStore}>
       <UIContext.Provider value={uiStore}>
-        <FieldProviderStack providers={props.fieldProviders}>
-          <EsheetRendererInner
-            {...props}
-            formStore={formStore}
-            uiStore={uiStore}
-            ref={ref}
-          />
-        </FieldProviderStack>
+        <FieldComponentsContext.Provider value={props.fieldComponents}>
+          <FieldProviderStack providers={props.fieldProviders}>
+            <EsheetRendererInner
+              {...props}
+              formStore={formStore}
+              uiStore={uiStore}
+              ref={ref}
+            />
+          </FieldProviderStack>
+        </FieldComponentsContext.Provider>
       </UIContext.Provider>
     </FormStoreContext.Provider>
   );

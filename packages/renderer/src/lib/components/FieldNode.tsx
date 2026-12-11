@@ -10,6 +10,20 @@ import { getFieldForRender, getInheritedSectionWidth } from '@esheet/core';
 import { FieldGrid, FieldGridItem, getFieldComponent } from '@esheet/fields';
 import { READ_ONLY_INERT_FIELD_TYPES } from '../register-defaults.js';
 
+/** Presentations keyed by authored field id, scoped to one renderer instance. */
+export type RendererFieldComponents = Readonly<
+  Record<
+    string,
+    React.ComponentType<
+      FieldComponentProps & { nestedChildren?: React.ReactNode }
+    >
+  >
+>;
+
+export const FieldComponentsContext = React.createContext<
+  RendererFieldComponents | undefined
+>(undefined);
+
 export interface FieldNodeProps {
   id: string;
   form: FormStore;
@@ -33,6 +47,8 @@ export const FieldNode = React.memo(function FieldNode({
   depth = 1,
   collab,
 }: FieldNodeProps) {
+  const fieldComponents = React.useContext(FieldComponentsContext);
+
   // Subscribe to field data
   const field = React.useSyncExternalStore(
     (cb) => form.subscribe(cb),
@@ -138,6 +154,13 @@ export const FieldNode = React.memo(function FieldNode({
   const proposals = collab?.proposalsByField?.[id] ?? [];
   const adornmentId = `${form.getState().instanceId}-proposal-${id}`;
 
+  const hostComponent =
+    fieldComponents && Object.prototype.hasOwnProperty.call(fieldComponents, id)
+      ? fieldComponents[id]
+      : undefined;
+  const Component =
+    hostComponent ?? (field && getFieldComponent(field.definition.fieldType));
+
   // Link the field's answer input to the proposal adornment. The input is
   // rendered by the field component (its id ends in `-answer-<fieldId>`), so
   // the aria-describedby token is managed on the live DOM.
@@ -169,11 +192,9 @@ export const FieldNode = React.memo(function FieldNode({
         input.removeAttribute('aria-describedby');
       }
     };
-  }, [hasProposals, id, adornmentId]);
+  }, [hasProposals, id, adornmentId, Component]);
 
   if (!field) return null;
-
-  const Component = getFieldComponent(field.definition.fieldType);
 
   if (!Component) {
     return (
@@ -232,7 +253,9 @@ export const FieldNode = React.memo(function FieldNode({
   // Read-only is not disabled: no dimming, and only built-in answer inputs go
   // inert — custom fields keep their read affordances and gate writes themselves.
   const isInertReadOnly =
-    isReadOnly && READ_ONLY_INERT_FIELD_TYPES.has(field.definition.fieldType);
+    isReadOnly &&
+    !hostComponent &&
+    READ_ONLY_INERT_FIELD_TYPES.has(field.definition.fieldType);
   const wrapperClass = `field-wrapper ms:relative${
     isChildOfSection ? ' ms:py-1' : ''
   }${!isEnabled ? ' ms:opacity-50 ms:pointer-events-none' : ''}${

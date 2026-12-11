@@ -143,3 +143,43 @@ The renderer renders as a single-column layout:
 ## Field Components
 
 The renderer uses the same field components from `@esheet/fields` as the builder. All 19 field types are supported with full interactivity (text input, option selection, drawing pads, drag-to-rank, etc.).
+
+## Present a field with a host control
+
+Pass `fieldComponents` to an `EsheetRenderer` to select a component by a question or section ID in the authored definition. The component receives the usual `FieldComponentProps`, including the current response, `isReadOnly`, and `onResponse`. A section also receives `nestedChildren`. Fields keep their original IDs in validation and exported responses. Other renderer instances use their own field components. Give the answer control an instance-prefixed ID ending in `-answer-<fieldId>` so the renderer can link it to a collaboration proposal’s accessible description.
+
+A read-only presenter can still offer a Copy button or a link. Use `isReadOnly` on its editing controls. The renderer ignores answer changes submitted through `onResponse` while the field is read-only.
+
+```tsx
+import type { FieldComponentProps } from '@esheet/core';
+import { EsheetRenderer } from '@esheet/renderer';
+
+function WorkEmail({
+  field,
+  form,
+  response,
+  onResponse,
+  isReadOnly,
+  isEnabled,
+  isRequired,
+}: FieldComponentProps) {
+  return (
+    <label>
+      {field.definition.question}
+      <input
+        id={`${form.getState().instanceId}-answer-${field.definition.id}`}
+        type="email"
+        value={response?.answer ?? ''}
+        readOnly={isReadOnly}
+        disabled={!isEnabled}
+        required={isRequired}
+        onChange={(event) => onResponse({ answer: event.target.value })}
+      />
+    </label>
+  );
+}
+
+const contactFields = { workEmail: WorkEmail };
+// registration is an ordinary FormDefinition with a question whose id is workEmail.
+<EsheetRenderer formDataInput={registration} fieldComponents={contactFields} />;
+```

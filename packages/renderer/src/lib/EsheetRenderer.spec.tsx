@@ -5,7 +5,7 @@ import { fireEvent } from '@testing-library/react';
 import { EsheetRenderer, type EsheetRendererHandle } from './EsheetRenderer.js';
 import type { RendererTools } from './renderer-tools.js';
 import { executeToolCall } from './mcp/tool-executor.js';
-import type { FormResponse } from '@esheet/core';
+import type { FieldComponentProps, FormResponse } from '@esheet/core';
 
 afterEach(cleanup);
 
@@ -20,6 +20,74 @@ function getRendererHandle(ref: React.RefObject<EsheetRendererHandle | null>) {
 }
 
 describe('EsheetRenderer', () => {
+  it('uses an instance-specific component for a nested question and keeps its native response', async () => {
+    const form = {
+      id: 'registration',
+      pages: [
+        {
+          id: 'page',
+          fields: [
+            {
+              id: 'contact',
+              fieldType: 'section',
+              title: 'Contact',
+              fields: [
+                {
+                  id: 'mobile',
+                  fieldType: 'text',
+                  inputType: 'tel',
+                  question: 'Mobile',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const ref = React.createRef<EsheetRendererHandle>();
+    function Mobile({ response, onResponse }: FieldComponentProps) {
+      return (
+        <input
+          aria-label="Registration mobile"
+          value={response?.answer ?? ''}
+          onChange={(event) => onResponse({ answer: event.target.value })}
+        />
+      );
+    }
+    function ContactSection({
+      nestedChildren,
+    }: FieldComponentProps & { nestedChildren?: React.ReactNode }) {
+      return (
+        <fieldset>
+          <legend>Registration details</legend>
+          {nestedChildren}
+        </fieldset>
+      );
+    }
+    const { findByRole, getByRole } = render(
+      <>
+        <EsheetRenderer
+          ref={ref}
+          formDataInput={form}
+          fieldComponents={{ mobile: Mobile, contact: ContactSection }}
+        />
+        <EsheetRenderer formDataInput={form} />
+      </>
+    );
+    const custom = await findByRole('textbox', { name: 'Registration mobile' });
+    expect(
+      getByRole('group', { name: 'Registration details' }).contains(custom)
+    ).toBe(true);
+    const standard = getByRole('textbox', {
+      name: 'Mobile',
+    }) as HTMLInputElement;
+    fireEvent.change(custom, { target: { value: '+1 260 555 0100' } });
+    expect(ref.current?.getRawResponse()).toEqual({
+      mobile: { answer: '+1 260 555 0100' },
+    });
+    expect(standard.value).toBe('');
+  });
+
   describe('regional date draft lifecycle', () => {
     beforeEach(() => {
       vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-GB']);
@@ -366,6 +434,69 @@ describe('EsheetRenderer', () => {
     expect(typeof renderer.getValidResponse).toBe('function');
     expect(typeof renderer.getFormStore).toBe('function');
     expect(typeof renderer.getUIStore).toBe('function');
+  });
+
+  it('allows read actions in a read-only host presenter while freezing stock inputs and rejecting answer changes', async () => {
+    const ref = React.createRef<EsheetRendererHandle>();
+    const copied: string[] = [];
+    function ReviewName({
+      response,
+      onResponse,
+      isReadOnly,
+    }: FieldComponentProps) {
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            if (response?.answer) copied.push(response.answer);
+            onResponse({ answer: 'attempted overwrite' });
+          }}
+        >
+          {isReadOnly ? 'Copy recorded name' : 'Change recorded name'}
+        </button>
+      );
+    }
+    const form = {
+      id: 'review',
+      pages: [
+        {
+          id: 'page-1',
+          fields: [
+            { id: 'name', fieldType: 'text', question: 'Recorded name' },
+            { id: 'city', fieldType: 'text', question: 'City' },
+          ],
+        },
+      ],
+    };
+    const view = render(
+      <EsheetRenderer
+        ref={ref}
+        formDataInput={form}
+        fieldComponents={{ name: ReviewName }}
+        initialResponses={{ name: { answer: 'Ada' } }}
+        readOnly
+      />
+    );
+    const copy = await view.findByRole('button', {
+      name: 'Copy recorded name',
+    });
+    // jsdom does not apply Tailwind's pointer-events utility; assert its actual pointer gate before clicking.
+    expect(
+      copy
+        .closest('[data-field-id]')
+        ?.classList.contains('ms:pointer-events-none')
+    ).toBe(false);
+    const stock = view.getByRole('textbox', { name: 'City' });
+    expect(
+      stock
+        .closest('[data-field-id]')
+        ?.classList.contains('ms:pointer-events-none')
+    ).toBe(true);
+    fireEvent.click(copy);
+    expect(copied).toEqual(['Ada']);
+    expect(getRendererHandle(ref).getResponse()).toMatchObject({
+      name: { answer: 'Ada' },
+    });
   });
 
   it('rejects renderer tool mutations while the form is read-only', async () => {
@@ -1197,6 +1328,57 @@ describe('EsheetRenderer collab decorations', () => {
     const input = body.querySelector('input[id$="-answer-q1"]');
     expect(input?.getAttribute('aria-describedby')).toBe(adornment?.id);
     expect(adornment?.id).toMatch(/-proposal-q1$/);
+  });
+
+  it('keeps a pending proposal accessible when a host replaces the answer control', async () => {
+    const collab = {
+      proposalsByField: {
+        q1: [
+          { id: 'p1', proposedValue: 'Ada', actor: 'Lin', status: 'proposed' },
+        ],
+      },
+    };
+    const view = render(
+      <EsheetRenderer formDataInput={FORM} collab={collab} />
+    );
+    const initial = await view.findByRole('textbox', {
+      name: 'Name?',
+      description: /Ada.*Lin/,
+    });
+    function Replacement({ field, form }: FieldComponentProps) {
+      const answerId = `${form.getState().instanceId}-answer-${
+        field.definition.id
+      }`;
+      return (
+        <>
+          <label htmlFor={answerId}>Edited name</label>
+          <input id={answerId} aria-describedby={answerId + '-hint'} />
+          <span id={answerId + '-hint'}>Enter the legal name.</span>
+        </>
+      );
+    }
+    const fieldComponents = { q1: Replacement };
+    view.rerender(
+      <EsheetRenderer
+        formDataInput={FORM}
+        collab={collab}
+        fieldComponents={fieldComponents}
+      />
+    );
+    const replacement = await view.findByRole('textbox', {
+      name: 'Edited name',
+      description: /Enter the legal name.*Ada.*Lin/,
+    });
+    expect(replacement).not.toBe(initial);
+    view.rerender(
+      <EsheetRenderer formDataInput={FORM} fieldComponents={fieldComponents} />
+    );
+    expect(
+      view.getByRole('textbox', {
+        name: 'Edited name',
+        description: 'Enter the legal name.',
+      })
+    ).toBe(replacement);
   });
 
   it('fires onProposalAction with accept and reject from the adornment buttons', async () => {
