@@ -152,18 +152,30 @@ Pass `fieldComponents` to an `EsheetRenderer` to select a component by a questio
 import type { FieldComponentProps } from '@esheet/core';
 import { EsheetRenderer } from '@esheet/renderer';
 
-function WorkEmail({ field, response, onResponse, isReadOnly, isEnabled, isRequired }: FieldComponentProps) {
+function WorkEmail({
+  field,
+  response,
+  onResponse,
+  isReadOnly,
+  isEnabled,
+  isRequired,
+}: FieldComponentProps) {
   return (
     <label>
       {field.definition.question}
-      <input type="email" value={response?.answer ?? ''} readOnly={isReadOnly}
-        disabled={!isEnabled} required={isRequired}
-        onChange={(event) => onResponse({ answer: event.target.value })} />
+      <input
+        type="email"
+        value={response?.answer ?? ''}
+        readOnly={isReadOnly}
+        disabled={!isEnabled}
+        required={isRequired}
+        onChange={(event) => onResponse({ answer: event.target.value })}
+      />
     </label>
   );
 }
 
 const contactFields = { workEmail: WorkEmail };
 // registration is an ordinary FormDefinition with a question whose id is workEmail.
-<EsheetRenderer formDataInput={registration} fieldComponents={contactFields} />
+<EsheetRenderer formDataInput={registration} fieldComponents={contactFields} />;
 ```
