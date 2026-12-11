@@ -148,6 +148,8 @@ The renderer uses the same field components from `@esheet/fields` as the builder
 
 Pass `fieldComponents` to an `EsheetRenderer` to select a component by a question or section ID in the authored definition. The component receives the usual `FieldComponentProps`, including the current response, `isReadOnly`, and `onResponse`. A section also receives `nestedChildren`. Fields keep their original IDs in validation and exported responses. Other renderer instances use their own field components. Give the answer control an instance-prefixed ID ending in `-answer-<fieldId>` so the renderer can link it to a collaboration proposal’s accessible description.
 
+A read-only presenter can still offer a Copy button or a link. Use `isReadOnly` on its editing controls. The renderer ignores answer changes submitted through `onResponse` while the field is read-only.
+
 ```tsx
 import type { FieldComponentProps } from '@esheet/core';
 import { EsheetRenderer } from '@esheet/renderer';

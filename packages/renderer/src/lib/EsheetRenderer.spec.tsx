@@ -436,6 +436,69 @@ describe('EsheetRenderer', () => {
     expect(typeof renderer.getUIStore).toBe('function');
   });
 
+  it('allows read actions in a read-only host presenter while freezing stock inputs and rejecting answer changes', async () => {
+    const ref = React.createRef<EsheetRendererHandle>();
+    const copied: string[] = [];
+    function ReviewName({
+      response,
+      onResponse,
+      isReadOnly,
+    }: FieldComponentProps) {
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            if (response?.answer) copied.push(response.answer);
+            onResponse({ answer: 'attempted overwrite' });
+          }}
+        >
+          {isReadOnly ? 'Copy recorded name' : 'Change recorded name'}
+        </button>
+      );
+    }
+    const form = {
+      id: 'review',
+      pages: [
+        {
+          id: 'page-1',
+          fields: [
+            { id: 'name', fieldType: 'text', question: 'Recorded name' },
+            { id: 'city', fieldType: 'text', question: 'City' },
+          ],
+        },
+      ],
+    };
+    const view = render(
+      <EsheetRenderer
+        ref={ref}
+        formDataInput={form}
+        fieldComponents={{ name: ReviewName }}
+        initialResponses={{ name: { answer: 'Ada' } }}
+        readOnly
+      />
+    );
+    const copy = await view.findByRole('button', {
+      name: 'Copy recorded name',
+    });
+    // jsdom does not apply Tailwind's pointer-events utility; assert its actual pointer gate before clicking.
+    expect(
+      copy
+        .closest('[data-field-id]')
+        ?.classList.contains('ms:pointer-events-none')
+    ).toBe(false);
+    const stock = view.getByRole('textbox', { name: 'City' });
+    expect(
+      stock
+        .closest('[data-field-id]')
+        ?.classList.contains('ms:pointer-events-none')
+    ).toBe(true);
+    fireEvent.click(copy);
+    expect(copied).toEqual(['Ada']);
+    expect(getRendererHandle(ref).getResponse()).toMatchObject({
+      name: { answer: 'Ada' },
+    });
+  });
+
   it('rejects renderer tool mutations while the form is read-only', async () => {
     const ref = React.createRef<EsheetRendererHandle>();
     let tools: RendererTools | undefined;

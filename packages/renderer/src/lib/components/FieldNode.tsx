@@ -154,13 +154,12 @@ export const FieldNode = React.memo(function FieldNode({
   const proposals = collab?.proposalsByField?.[id] ?? [];
   const adornmentId = `${form.getState().instanceId}-proposal-${id}`;
 
-  const Component =
-    field &&
-    ((fieldComponents &&
-    Object.prototype.hasOwnProperty.call(fieldComponents, id)
+  const hostComponent =
+    fieldComponents && Object.prototype.hasOwnProperty.call(fieldComponents, id)
       ? fieldComponents[id]
-      : undefined) ??
-      getFieldComponent(field.definition.fieldType));
+      : undefined;
+  const Component =
+    hostComponent ?? (field && getFieldComponent(field.definition.fieldType));
 
   // Link the field's answer input to the proposal adornment. The input is
   // rendered by the field component (its id ends in `-answer-<fieldId>`), so
@@ -254,7 +253,9 @@ export const FieldNode = React.memo(function FieldNode({
   // Read-only is not disabled: no dimming, and only built-in answer inputs go
   // inert — custom fields keep their read affordances and gate writes themselves.
   const isInertReadOnly =
-    isReadOnly && READ_ONLY_INERT_FIELD_TYPES.has(field.definition.fieldType);
+    isReadOnly &&
+    !hostComponent &&
+    READ_ONLY_INERT_FIELD_TYPES.has(field.definition.fieldType);
   const wrapperClass = `field-wrapper ms:relative${
     isChildOfSection ? ' ms:py-1' : ''
   }${!isEnabled ? ' ms:opacity-50 ms:pointer-events-none' : ''}${
