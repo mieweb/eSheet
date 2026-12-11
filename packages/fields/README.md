@@ -18,11 +18,42 @@
 
 ## Shared Components
 
+Date and datetime fields use the browser's regional language preference for
+display (and date entry) through `DateInput.locale`. Date answers remain ISO
+`YYYY-MM-DD`; relative date bounds and calendar selection keep the existing
+US-order control-value contract. Incomplete or invalid date drafts block
+validation and submission until corrected or cleared; draft errors are transient
+and never exported with responses. Page changes (including programmatic changes)
+are blocked while an input draft is invalid, even when required-field navigation
+validation is disabled. Response resets also reset visible drafts, including
+unanswered fields. Document-list date columns and addendum
+dates use the same regional formatter without changing stored rows or sort
+keys. The UI source override requires a built sibling `ui` checkout.
+For a clean, pinned setup matching CI and Cloudflare Pages, run
+`bash deploy/scripts/prepare-ui.sh` from the repository root before installing
+eSheet dependencies. See [local workflow testing](../../.github/workflows/TESTING-LOCALLY.md).
+
 - `CustomRadio` — Themed radio with unselect support
 - `CustomCheckbox` — Themed checkbox
 - `CustomDropdown` — Themed select dropdown
 - `DrawingPad` — Canvas component (used by SignatureField/DiagramField)
 - Icons: `TrashIcon`, `PlusIcon`, `ArrowUpIcon`, `ArrowDownIcon`, `UpDownArrowIcon`
+
+## Diagram image attachments
+
+Diagram fields allow respondents to attach a local image or choose an image from
+a host-supplied document picker by default. In the builder's inline editor or Edit
+panel, turn off **Allow image attachments in renderer** to set
+`allowImageAttachments: false` on the diagram definition. Both editors share the
+same setting, including for fields inside sections. This hides both attachment
+options and blocks their handlers, including pending attachment loads when the
+setting changes. Disabled and
+read-only fields also block attachments.
+
+The setting does not restrict authors uploading a background image in the builder,
+remove previously saved respondent images, or prevent drawing on the canvas.
+It is a client-side behavior setting, not a server-side authorization boundary;
+hosts must still validate submitted responses.
 
 ## Component Registry
 

@@ -4,7 +4,6 @@ import {
   createUIStore,
   normalizeResponses,
   hydrateDefinition,
-  validateForm,
   type CollabDecorations,
   type FormResponse,
   type FormStore,
@@ -101,7 +100,7 @@ export interface EsheetRendererProps {
   topNavigation?: boolean;
   /** Show Previous / Next controls below the active page. */
   bottomNavigation?: boolean;
-  /** Block forward page navigation while required fields on the current page are unanswered. */
+  /** Block forward page navigation for unanswered required fields. Invalid input drafts always block page changes. */
   validateNavigation?: boolean;
   /** Page shown first, by id (issue #147). Unknown or absent → the first page. */
   initialPageId?: string;
@@ -121,6 +120,8 @@ export interface EsheetRendererProps {
    * `setResponse`) still apply. Defaults to `false`.
    */
   readOnly?: boolean;
+  /** Optional explanation to show while the form is read-only. */
+  readOnlyMessage?: string;
   /**
    * Identity of the current user. When provided, activity entries are stamped
    * with `identity.name`. Absent → entries save unstamped.
@@ -192,13 +193,14 @@ export interface EsheetRendererHandle {
   setTouchMode: (enabled: boolean) => void;
   /** Reset to auto-detection mode (clears manual override). Only works when touchMode='auto'. */
   resetTouchMode: () => void;
-  /** Show the page with this id. Returns `false` when the form has no such page. */
+  /** Show this page. Returns `false` for unknown pages or pending invalid input drafts. */
   goToPage: (pageId: string) => boolean;
   /** The active page's id, or `null` before any pages exist (issue #147). */
   getCurrentPageId: () => string | null;
   /**
    * Show a page by id or index. Unknown values are a silent no-op, and
    * programmatic moves never fire `onPageChange` (issue #147).
+   * Pending invalid input drafts block page changes.
    */
   setCurrentPage: (pageIdOrIndex: string | number) => void;
 }
@@ -291,6 +293,7 @@ const EsheetRendererInner = React.forwardRef<
     initialPageId,
     onPageChange,
     readOnly = false,
+    readOnlyMessage = 'This form is read-only. Responses cannot be changed.',
     identity,
   },
   ref
@@ -317,11 +320,7 @@ const EsheetRendererInner = React.forwardRef<
 
   const handleSubmitClick = () => {
     const state = formStore.getState();
-    const errors = validateForm(
-      state.normalized,
-      state.responses,
-      state.dangerouslyAllowJS
-    );
+    const errors = state.getErrors();
     const hardErrors = errors.filter((e) => e.severity !== 'soft');
     if (hardErrors.length > 0) return; // hard errors — field-level UI handles display
     const softErrors = errors.filter((e) => e.severity === 'soft');
@@ -419,7 +418,7 @@ const EsheetRendererInner = React.forwardRef<
       getUIStore: () => uiStore,
       getValidResponse: () => {
         const state = formStore.getState();
-        const errors = validateForm(state.normalized, state.responses);
+        const errors = state.getErrors();
         return {
           response: errors.length === 0 ? state.responses : null,
           errors,
@@ -488,7 +487,7 @@ const EsheetRendererInner = React.forwardRef<
             <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
           </svg>
-          This form is read-only. Responses cannot be changed.
+          {readOnlyMessage}
         </div>
       )}
       <RendererBody
@@ -524,7 +523,15 @@ const EsheetRendererInner = React.forwardRef<
         showCancel
         onConfirm={() => {
           setSoftBypassOpen(false);
-          if (pendingResponse) onSubmit?.(pendingResponse);
+          if (
+            pendingResponse &&
+            !formStore
+              .getState()
+              .getErrors()
+              .some((e) => e.severity === 'hard')
+          ) {
+            onSubmit?.(pendingResponse);
+          }
           setPendingResponse(null);
         }}
         onClose={() => {

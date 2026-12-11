@@ -28,6 +28,24 @@ export function today(at?: string): string {
   return (at ?? new Date().toISOString()).slice(0, 10);
 }
 
+export function formatSubmissionTimestamp(
+  value: string,
+  locale: string | string[] | undefined,
+  part: 'date' | 'time'
+): string | undefined {
+  const instant = new Date(value);
+  if (!Number.isFinite(instant.getTime())) return undefined;
+  const dateOptions = {
+    calendar: 'gregory',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  } as const;
+  return part === 'date'
+    ? instant.toLocaleDateString(locale, dateOptions)
+    : instant.toLocaleTimeString(locale);
+}
+
 /**
  * The serialization a doc type's saves use: its explicit choice, else what it
  * carries — a definition has answers for front matter, a plain type does not.
@@ -96,13 +114,29 @@ export const DOCUMENT_LIST_COLUMNS = [
     filterable: true,
     resizable: true,
   },
+] as const;
+
+export const SUBMISSION_COLUMNS = [
   {
-    field: 'file',
-    header: 'File',
+    field: 'submissionDate',
+    header: 'Date',
+    className: 'document-list-grid__submission-date',
+    sortable: true,
+    resizable: true,
+  },
+  {
+    field: 'submissionTime',
+    header: 'Time',
+    className: 'document-list-grid__submission-time',
+    resizable: true,
+  },
+  {
+    field: 'submissionAuthor',
+    header: 'Author',
+    className: 'document-list-grid__submission-author',
     sortable: true,
     filterable: true,
     resizable: true,
-    width: 120,
   },
 ] as const;
 
@@ -115,11 +149,23 @@ export const DOCUMENT_LIST_ACTIONS_COLUMN = {
   // No fixed width: the buttons render inline and size the cell.
 } as const;
 
-export const DOCUMENT_LIST_TYPE_INFO = DOCUMENT_LIST_COLUMNS.map((column) => ({
-  field: column.field,
-  displayText: column.header,
-  type: 'string',
-}));
+export const DOCUMENT_LIST_TYPE_INFO = [
+  ...DOCUMENT_LIST_COLUMNS.map((column) => ({
+    field: column.field,
+    displayText: column.header,
+    type: 'string',
+  })),
+  { field: 'documentType', displayText: 'Document Type', type: 'string' },
+];
+
+const SUBMISSION_TYPE_INFO = [
+  ...DOCUMENT_LIST_TYPE_INFO,
+  ...SUBMISSION_COLUMNS.map((column) => ({
+    field: column.field,
+    displayText: column.header,
+    type: 'string',
+  })),
+];
 
 const EMPTY_DISPLAY = '—';
 
@@ -247,6 +293,7 @@ export function normalizeDocumentRow(
   if (!input || !id) return null;
 
   const author = authorValue(input.author);
+  const recordedAuthor = authorValue(input.recordedAuthor);
   const rev = revValue(input.rev);
   const action = isRevisionAction(input.action) ? input.action : null;
   const linkedTo = linkValue(input.linkedTo);
@@ -260,6 +307,22 @@ export function normalizeDocumentRow(
     subject: displayValue(input.subject),
     docType: displayValue(input.docType),
     docId: displayValue(input.docId),
+    ...(typeof input.nativeDocType === 'string'
+      ? { nativeDocType: input.nativeDocType }
+      : {}),
+    ...(typeof input.nativeDocTypeLabel === 'string'
+      ? { nativeDocTypeLabel: input.nativeDocTypeLabel }
+      : {}),
+    ...(typeof input.nativeVersion === 'string'
+      ? { nativeVersion: input.nativeVersion }
+      : {}),
+    ...(typeof input.noteEditable === 'boolean'
+      ? { noteEditable: input.noteEditable }
+      : {}),
+    ...(typeof input.submittedAt === 'string'
+      ? { submittedAt: input.submittedAt }
+      : {}),
+    ...(recordedAuthor ? { recordedAuthor } : {}),
     source: displayValue(
       input.source ?? input.from ?? (author ? undefined : input.author)
     ),
@@ -279,6 +342,7 @@ export function normalizeDocumentRow(
       ? { size: input.size }
       : {}),
     ...(typeof input.body === 'string' ? { body: input.body } : {}),
+    ...(typeof input.inline === 'boolean' ? { inline: input.inline } : {}),
   };
 }
 
@@ -331,14 +395,34 @@ export function priorRevisionOf(row: DocumentListDocument): DocumentRevision {
 }
 
 export function createLocalSourcePayload(
-  rows: readonly DocumentListDocument[]
+  rows: readonly DocumentListDocument[],
+  submissionMetadata = false
 ): {
-  data: DocumentListDocument[];
+  data: (DocumentListDocument & {
+    documentType: string;
+    submissionDate?: string;
+    submissionTime?: string;
+    submissionAuthor?: string;
+  })[];
   typeInfo: typeof DOCUMENT_LIST_TYPE_INFO;
 } {
   return {
     // `rev` displays as a column, so absent (a pre-revision row) reads as 0.
-    data: rows.map((row) => ({ ...row, rev: row.rev ?? 0 })),
-    typeInfo: DOCUMENT_LIST_TYPE_INFO,
+    data: rows.map((row) => ({
+      ...row,
+      rev: row.rev ?? 0,
+      documentType:
+        row.nativeDocTypeLabel?.trim() ||
+        row.nativeDocType?.trim() ||
+        row.docType,
+      ...(submissionMetadata && {
+        submissionDate: row.submittedAt ?? '',
+        submissionTime: row.submittedAt ?? '',
+        submissionAuthor: displayValue(row.recordedAuthor?.name),
+      }),
+    })),
+    typeInfo: submissionMetadata
+      ? SUBMISSION_TYPE_INFO
+      : DOCUMENT_LIST_TYPE_INFO,
   };
 }

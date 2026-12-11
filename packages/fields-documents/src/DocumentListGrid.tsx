@@ -11,7 +11,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { Button } from '@mieweb/ui';
+import { Button, formatRegionalDate, regionalDateLocale } from '@mieweb/ui';
 import { DataVisNitroContext, DataVisNitroGrid } from '@mieweb/ui/datavis';
 import { ComputedView, Source } from 'datavis-ace';
 import { LayoutList, SquarePen, Upload } from 'lucide-react';
@@ -21,7 +21,9 @@ import {
   DOCUMENT_LIST_ACTIONS_COLUMN,
   DOCUMENT_LIST_COLUMNS,
   DOCUMENT_LIST_DEFAULT_NOUN,
+  formatSubmissionTimestamp,
   normalizeDocumentRow,
+  SUBMISSION_COLUMNS,
 } from './data.js';
 import type { FieldProvider } from '@esheet/fields';
 import { FormStoreContext } from '@esheet/fields';
@@ -49,6 +51,7 @@ const OptionalDataVisNitroGrid =
 
 export type DocumentListColumn =
   | (typeof DOCUMENT_LIST_COLUMNS)[number]
+  | (typeof SUBMISSION_COLUMNS)[number]
   | typeof DOCUMENT_LIST_ACTIONS_COLUMN;
 
 export interface DocumentListRowCapabilities {
@@ -105,6 +108,7 @@ export interface DocumentListGridProps extends DocumentListToolbarProps {
     row: DocumentListDocument
   ) => DocumentListRowCapabilities;
   formatCell?: DataVisGridProps['formatCell'];
+  submissionMetadata?: boolean;
   onRowClick?: (row: DocumentListDocument, event: MouseEvent) => void;
   onRowDoubleClick?: (row: DocumentListDocument, event: MouseEvent) => void;
   renderDetailRow?: (row: DocumentListDocument) => ReactNode;
@@ -173,6 +177,9 @@ export type DocumentListFieldHost = Pick<
   readonly documentHref?: (
     document: DocumentListDocument
   ) => string | null | undefined;
+  readonly showSubmissionMetadata?: (fieldId: string) => boolean;
+  /** Align built-in detail previews to the first data column without changing columns or addenda. */
+  readonly alignDetailPreview?: (fieldId: string) => boolean;
 };
 
 const DocumentListFieldHostContext =
@@ -304,10 +311,10 @@ function createSourceKey(): string {
 
 function publishRows(
   sourceKey: string,
-  rows: readonly DocumentListDocument[]
+  payload: ReturnType<typeof createLocalSourcePayload>
 ): void {
   const windowRecord = window as unknown as Record<string, unknown>;
-  windowRecord[sourceKey] = createLocalSourcePayload(rows);
+  windowRecord[sourceKey] = payload;
 }
 
 function refreshView(view: ComputedView): void {
@@ -317,7 +324,9 @@ function refreshView(view: ComputedView): void {
   view.getData();
 }
 
-function useDocumentListView(rows: readonly DocumentListDocument[]): {
+function useDocumentListView(
+  payload: ReturnType<typeof createLocalSourcePayload>
+): {
   sourceKey: string;
   view: DataVisView;
 } {
@@ -331,7 +340,7 @@ function useDocumentListView(rows: readonly DocumentListDocument[]): {
     if (typeof window === 'undefined' || sourceKey.current === null) return;
 
     const key = sourceKey.current;
-    publishRows(key, rows);
+    publishRows(key, payload);
     const nextView = new NamedComputedView(
       new Source({ type: 'local', varName: key }, undefined, undefined, {
         name: `DocumentListSource:${key}`,
@@ -354,13 +363,13 @@ function useDocumentListView(rows: readonly DocumentListDocument[]): {
     if (typeof window === 'undefined' || sourceKey.current === null) return;
 
     const key = sourceKey.current;
-    publishRows(key, rows);
+    publishRows(key, payload);
     const refreshTimer = window.setTimeout(() => {
       if (viewRef.current) refreshView(viewRef.current);
     }, 0);
 
     return () => window.clearTimeout(refreshTimer);
-  }, [rows]);
+  }, [payload]);
 
   return { sourceKey: sourceKey.current, view };
 }
@@ -374,6 +383,7 @@ export function DocumentListGrid({
   renderActions,
   getRowCapabilities,
   formatCell,
+  submissionMetadata,
   onRowClick,
   onRowDoubleClick,
   renderDetailRow,
@@ -385,46 +395,73 @@ export function DocumentListGrid({
   error,
   style,
 }: DocumentListGridProps): React.JSX.Element {
-  const { view } = useDocumentListView(rows);
-  const gridColumns = useMemo(
-    () =>
-      renderActions
-        ? columns.some(
-            (column) => column.field === DOCUMENT_LIST_ACTIONS_COLUMN.field
-          )
-          ? columns
-          : [...columns, DOCUMENT_LIST_ACTIONS_COLUMN]
-        : columns,
-    [columns, renderActions]
+  const payload = useMemo(
+    () => createLocalSourcePayload(rows, submissionMetadata),
+    [rows, submissionMetadata]
   );
+  const { view } = useDocumentListView(payload);
+  const gridColumns = useMemo(() => {
+    const displayed = columns.map((column) =>
+      column.field === 'docType' ? { ...column, field: 'documentType' } : column
+    );
+    return renderActions
+      ? columns.some(
+          (column) => column.field === DOCUMENT_LIST_ACTIONS_COLUMN.field
+        )
+        ? displayed
+        : [...displayed, DOCUMENT_LIST_ACTIONS_COLUMN]
+      : displayed;
+  }, [columns, renderActions]);
   const gridFormatCell = useMemo<DataVisGridProps['formatCell']>(
-    () =>
-      formatCell || renderActions
-        ? (value, row, column) => {
-            const document = normalizeDocumentRow(row);
-            if (
-              column.field === DOCUMENT_LIST_ACTIONS_COLUMN.field &&
-              document &&
-              renderActions
-            ) {
-              return renderActions(
-                document,
-                getRowCapabilities?.(document) ?? DEFAULT_ROW_CAPABILITIES
-              );
-            }
-            const formatted = formatCell?.(value, row, column);
-            if (formatted !== undefined) return formatted;
-            // datavis renders exactly what formatCell returns — undefined is a
-            // blank cell, not a fallback — so plain cells return their value.
-            const text = value == null ? '' : String(value);
-            // An ISO date must never break on its hyphens.
-            return /^\d{4}-\d{2}-\d{2}$/.test(text) ? (
-              <span className="document-list-grid__nowrap">{text}</span>
-            ) : (
-              text
-            );
-          }
-        : undefined,
+    () => (value, row, column) => {
+      const document = normalizeDocumentRow(row);
+      if (
+        column.field === DOCUMENT_LIST_ACTIONS_COLUMN.field &&
+        document &&
+        renderActions
+      ) {
+        return renderActions(
+          document,
+          getRowCapabilities?.(document) ?? DEFAULT_ROW_CAPABILITIES
+        );
+      }
+      const formatted = formatCell?.(
+        value,
+        row,
+        column.field === 'documentType'
+          ? { ...column, field: 'docType' }
+          : column
+      );
+      if (formatted !== undefined) return formatted;
+      // datavis renders exactly what formatCell returns — undefined is a
+      // blank cell, not a fallback — so plain cells return their value.
+      const text = value == null ? '' : String(value);
+      if (
+        column.field === 'submissionDate' ||
+        column.field === 'submissionTime'
+      ) {
+        const label = formatSubmissionTimestamp(
+          text,
+          regionalDateLocale(),
+          column.field === 'submissionDate' ? 'date' : 'time'
+        );
+        return label ? (
+          <time dateTime={text} className="document-list-grid__nowrap">
+            {label}
+          </time>
+        ) : (
+          '—'
+        );
+      }
+      // An ISO date must never break on its hyphens.
+      return column.field === 'date' ? (
+        <span className="document-list-grid__nowrap">
+          {formatRegionalDate(text)}
+        </span>
+      ) : (
+        text
+      );
+    },
     [formatCell, getRowCapabilities, renderActions]
   );
   const gridOnRowClick = useMemo<DataVisGridProps['onRowClick']>(
@@ -540,6 +577,9 @@ export function DocumentListGrid({
           </div>
         )}
         <OptionalDataVisNitroGrid
+          // PlainTable initializes its column state at mount. Reinitialize it
+          // when access changes the schema, not when rows or actions update.
+          key={JSON.stringify(gridColumns.map(({ field }) => field))}
           title={title}
           titleActions={gridTitleActions}
           columns={gridColumns as DataVisGridProps['columns']}

@@ -121,6 +121,16 @@ corepack enable
 pnpm install
 ```
 
+The workspace pins the published `@mieweb/ui@0.12.1-dev.20` package rather than a
+local UI checkout. This release includes the searchable Select focus correction
+from [mieweb/ui#748](https://github.com/mieweb/ui/pull/748) and the empty-search
+keyboard, modal focus scope, and active-option accessibility fixes from
+[mieweb/ui#752](https://github.com/mieweb/ui/pull/752), and keeps a Select menu
+that opens upward next to its trigger
+([mieweb/ui#805](https://github.com/mieweb/ui/issues/805)), without a UI pnpm
+patch or `link:../ui` override. The documents package keeps `@mieweb/ui` external
+so its controls share the host's UI implementation.
+
 ### Common tasks
 
 ```bash

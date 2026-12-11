@@ -14,6 +14,12 @@ export {
   FieldComponentsContext,
   type RendererFieldComponents,
 } from './lib/components/FieldNode.js';
+export { createDocumentPickerProvider } from '@esheet/fields';
+export type {
+  DocumentPicker,
+  DocumentPickerItem,
+  DocumentPickerQuery,
+} from '@esheet/core';
 
 // Render tree builder (for computing setValue values in builder)
 export {
