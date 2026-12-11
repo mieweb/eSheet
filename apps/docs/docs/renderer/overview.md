@@ -146,24 +146,38 @@ The renderer uses the same field components from `@esheet/fields` as the builder
 
 ## Present a field with a host control
 
-Pass `fieldComponents` to an `EsheetRenderer` to select a component by a question or section ID in the authored definition. The component receives the usual `FieldComponentProps`, including the current response, `isReadOnly`, and `onResponse`. A section also receives `nestedChildren`. Fields keep their original IDs in validation and exported responses. Other renderer instances use their own field components.
+Pass `fieldComponents` to an `EsheetRenderer` to select a component by a question or section ID in the authored definition. The component receives the usual `FieldComponentProps`, including the current response, `isReadOnly`, and `onResponse`. A section also receives `nestedChildren`. Fields keep their original IDs in validation and exported responses. Other renderer instances use their own field components. Give the answer control an instance-prefixed ID ending in `-answer-<fieldId>` so the renderer can link it to a collaboration proposal’s accessible description.
 
 ```tsx
 import type { FieldComponentProps } from '@esheet/core';
 import { EsheetRenderer } from '@esheet/renderer';
 
-function WorkEmail({ field, response, onResponse, isReadOnly, isEnabled, isRequired }: FieldComponentProps) {
+function WorkEmail({
+  field,
+  form,
+  response,
+  onResponse,
+  isReadOnly,
+  isEnabled,
+  isRequired,
+}: FieldComponentProps) {
   return (
     <label>
       {field.definition.question}
-      <input type="email" value={response?.answer ?? ''} readOnly={isReadOnly}
-        disabled={!isEnabled} required={isRequired}
-        onChange={(event) => onResponse({ answer: event.target.value })} />
+      <input
+        id={`${form.getState().instanceId}-answer-${field.definition.id}`}
+        type="email"
+        value={response?.answer ?? ''}
+        readOnly={isReadOnly}
+        disabled={!isEnabled}
+        required={isRequired}
+        onChange={(event) => onResponse({ answer: event.target.value })}
+      />
     </label>
   );
 }
 
 const contactFields = { workEmail: WorkEmail };
 // registration is an ordinary FormDefinition with a question whose id is workEmail.
-<EsheetRenderer formDataInput={registration} fieldComponents={contactFields} />
+<EsheetRenderer formDataInput={registration} fieldComponents={contactFields} />;
 ```

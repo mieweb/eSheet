@@ -154,6 +154,14 @@ export const FieldNode = React.memo(function FieldNode({
   const proposals = collab?.proposalsByField?.[id] ?? [];
   const adornmentId = `${form.getState().instanceId}-proposal-${id}`;
 
+  const Component =
+    field &&
+    ((fieldComponents &&
+    Object.prototype.hasOwnProperty.call(fieldComponents, id)
+      ? fieldComponents[id]
+      : undefined) ??
+      getFieldComponent(field.definition.fieldType));
+
   // Link the field's answer input to the proposal adornment. The input is
   // rendered by the field component (its id ends in `-answer-<fieldId>`), so
   // the aria-describedby token is managed on the live DOM.
@@ -185,15 +193,9 @@ export const FieldNode = React.memo(function FieldNode({
         input.removeAttribute('aria-describedby');
       }
     };
-  }, [hasProposals, id, adornmentId]);
+  }, [hasProposals, id, adornmentId, Component]);
 
   if (!field) return null;
-
-  const Component =
-    (fieldComponents &&
-    Object.prototype.hasOwnProperty.call(fieldComponents, id)
-      ? fieldComponents[id]
-      : undefined) ?? getFieldComponent(field.definition.fieldType);
 
   if (!Component) {
     return (

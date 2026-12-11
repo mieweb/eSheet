@@ -1025,6 +1025,57 @@ describe('EsheetRenderer collab decorations', () => {
     expect(adornment?.id).toMatch(/-proposal-q1$/);
   });
 
+  it('keeps a pending proposal accessible when a host replaces the answer control', async () => {
+    const collab = {
+      proposalsByField: {
+        q1: [
+          { id: 'p1', proposedValue: 'Ada', actor: 'Lin', status: 'proposed' },
+        ],
+      },
+    };
+    const view = render(
+      <EsheetRenderer formDataInput={FORM} collab={collab} />
+    );
+    const initial = await view.findByRole('textbox', {
+      name: 'Name?',
+      description: /Ada.*Lin/,
+    });
+    function Replacement({ field, form }: FieldComponentProps) {
+      const answerId = `${form.getState().instanceId}-answer-${
+        field.definition.id
+      }`;
+      return (
+        <>
+          <label htmlFor={answerId}>Edited name</label>
+          <input id={answerId} aria-describedby={answerId + '-hint'} />
+          <span id={answerId + '-hint'}>Enter the legal name.</span>
+        </>
+      );
+    }
+    const fieldComponents = { q1: Replacement };
+    view.rerender(
+      <EsheetRenderer
+        formDataInput={FORM}
+        collab={collab}
+        fieldComponents={fieldComponents}
+      />
+    );
+    const replacement = await view.findByRole('textbox', {
+      name: 'Edited name',
+      description: /Enter the legal name.*Ada.*Lin/,
+    });
+    expect(replacement).not.toBe(initial);
+    view.rerender(
+      <EsheetRenderer formDataInput={FORM} fieldComponents={fieldComponents} />
+    );
+    expect(
+      view.getByRole('textbox', {
+        name: 'Edited name',
+        description: 'Enter the legal name.',
+      })
+    ).toBe(replacement);
+  });
+
   it('fires onProposalAction with accept and reject from the adornment buttons', async () => {
     const actions: unknown[] = [];
     const body = await renderWithCollab({
