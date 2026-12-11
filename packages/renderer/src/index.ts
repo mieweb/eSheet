@@ -10,6 +10,10 @@ export {
   type ResponseFormat,
 } from './lib/EsheetRenderer.js';
 export type { FieldProvider } from '@esheet/fields';
+export {
+  FieldComponentsContext,
+  type RendererFieldComponents,
+} from './lib/components/FieldNode.js';
 
 // Render tree builder (for computing setValue values in builder)
 export {

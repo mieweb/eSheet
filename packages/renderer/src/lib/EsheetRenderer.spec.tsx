@@ -5,7 +5,7 @@ import { fireEvent } from '@testing-library/react';
 import { EsheetRenderer, type EsheetRendererHandle } from './EsheetRenderer.js';
 import type { RendererTools } from './renderer-tools.js';
 import { executeToolCall } from './mcp/tool-executor.js';
-import type { FormResponse } from '@esheet/core';
+import type { FieldComponentProps, FormResponse } from '@esheet/core';
 
 afterEach(cleanup);
 
@@ -20,6 +20,74 @@ function getRendererHandle(ref: React.RefObject<EsheetRendererHandle | null>) {
 }
 
 describe('EsheetRenderer', () => {
+  it('uses an instance-specific component for a nested question and keeps its native response', async () => {
+    const form = {
+      id: 'registration',
+      pages: [
+        {
+          id: 'page',
+          fields: [
+            {
+              id: 'contact',
+              fieldType: 'section',
+              title: 'Contact',
+              fields: [
+                {
+                  id: 'mobile',
+                  fieldType: 'text',
+                  inputType: 'tel',
+                  question: 'Mobile',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const ref = React.createRef<EsheetRendererHandle>();
+    function Mobile({ response, onResponse }: FieldComponentProps) {
+      return (
+        <input
+          aria-label="Registration mobile"
+          value={response?.answer ?? ''}
+          onChange={(event) => onResponse({ answer: event.target.value })}
+        />
+      );
+    }
+    function ContactSection({
+      nestedChildren,
+    }: FieldComponentProps & { nestedChildren?: React.ReactNode }) {
+      return (
+        <fieldset>
+          <legend>Registration details</legend>
+          {nestedChildren}
+        </fieldset>
+      );
+    }
+    const { findByRole, getByRole } = render(
+      <>
+        <EsheetRenderer
+          ref={ref}
+          formDataInput={form}
+          fieldComponents={{ mobile: Mobile, contact: ContactSection }}
+        />
+        <EsheetRenderer formDataInput={form} />
+      </>
+    );
+    const custom = await findByRole('textbox', { name: 'Registration mobile' });
+    expect(
+      getByRole('group', { name: 'Registration details' }).contains(custom)
+    ).toBe(true);
+    const standard = getByRole('textbox', {
+      name: 'Mobile',
+    }) as HTMLInputElement;
+    fireEvent.change(custom, { target: { value: '+1 260 555 0100' } });
+    expect(ref.current?.getRawResponse()).toEqual({
+      mobile: { answer: '+1 260 555 0100' },
+    });
+    expect(standard.value).toBe('');
+  });
+
   it.each<FormResponse | undefined>([
     undefined,
     {},

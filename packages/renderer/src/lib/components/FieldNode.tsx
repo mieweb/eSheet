@@ -10,6 +10,20 @@ import { getFieldForRender, getInheritedSectionWidth } from '@esheet/core';
 import { FieldGrid, FieldGridItem, getFieldComponent } from '@esheet/fields';
 import { READ_ONLY_INERT_FIELD_TYPES } from '../register-defaults.js';
 
+/** Presentations keyed by authored field id, scoped to one renderer instance. */
+export type RendererFieldComponents = Readonly<
+  Record<
+    string,
+    React.ComponentType<
+      FieldComponentProps & { nestedChildren?: React.ReactNode }
+    >
+  >
+>;
+
+export const FieldComponentsContext = React.createContext<
+  RendererFieldComponents | undefined
+>(undefined);
+
 export interface FieldNodeProps {
   id: string;
   form: FormStore;
@@ -33,6 +47,8 @@ export const FieldNode = React.memo(function FieldNode({
   depth = 1,
   collab,
 }: FieldNodeProps) {
+  const fieldComponents = React.useContext(FieldComponentsContext);
+
   // Subscribe to field data
   const field = React.useSyncExternalStore(
     (cb) => form.subscribe(cb),
@@ -173,7 +189,11 @@ export const FieldNode = React.memo(function FieldNode({
 
   if (!field) return null;
 
-  const Component = getFieldComponent(field.definition.fieldType);
+  const Component =
+    (fieldComponents &&
+    Object.prototype.hasOwnProperty.call(fieldComponents, id)
+      ? fieldComponents[id]
+      : undefined) ?? getFieldComponent(field.definition.fieldType);
 
   if (!Component) {
     return (
