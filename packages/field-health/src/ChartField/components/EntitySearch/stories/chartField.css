@@ -1,0 +1,250 @@
+/* Copyright (c) 2026 Medical Informatics Engineering, LLC. */
+.chart-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.chart-field__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.875rem;
+}
+
+.chart-field__label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.chart-field__unconfirmed summary {
+  min-height: 2.75rem;
+  padding: 0.7rem 0.5rem;
+  cursor: pointer;
+}
+
+.chart-field__unconfirmed li {
+  padding: 0.15rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.chart-field__projection,
+.chart-field__session {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--mieweb-border);
+  border-radius: 0.625rem;
+  background: var(--mieweb-card);
+}
+
+.chart-field__profile,
+.chart-field__age-access {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.chart-field__profile {
+  min-width: 0;
+  flex: 1;
+}
+
+.chart-field__age-access {
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+
+.chart-field__projection :is(dt, dd) {
+  display: inline;
+}
+
+.chart-field__projection dt {
+  color: var(--mieweb-muted-foreground);
+}
+
+.chart-field__projection dd {
+  font-weight: 500;
+}
+
+.chart-field__unmask {
+  height: auto;
+  min-height: 2.75rem;
+}
+
+.chart-field__unmask [data-slot='button-label'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.chart-field__session {
+  align-items: baseline;
+  background: color-mix(
+    in srgb,
+    var(--mieweb-warning-500) 9%,
+    var(--mieweb-card)
+  );
+  font-size: 0.8125rem;
+}
+
+.chart-field__session svg {
+  flex: none;
+  align-self: flex-start;
+  margin-block-start: 0.125rem;
+}
+
+@media (max-width: 639px) {
+  /* Move the actual form field into thumb reach. Keep one input, one set of
+     commands and the normal form association as Safari pans for its keyboard. */
+  .chart-lookup,
+  .encounter-chart-form {
+    position: fixed;
+    inset-inline: 0;
+    top: var(--mieweb-visual-viewport-offset-top, 0px);
+    display: flex;
+    flex-direction: column;
+    height: var(--mieweb-visual-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: auto;
+    padding: max(0.625rem, env(safe-area-inset-top))
+      max(0.75rem, env(safe-area-inset-right))
+      max(0.625rem, env(safe-area-inset-bottom))
+      max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .chart-lookup > .chart-field {
+    margin-block-start: auto;
+  }
+
+  .encounter-chart-form > form {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+  }
+
+  .encounter-chart-form__heading,
+  .encounter-chart-form__actions {
+    padding: 0.625rem 0.875rem;
+  }
+
+  .encounter-chart-form__fields {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-y: auto;
+    padding: 0.75rem 0.875rem;
+  }
+
+  .encounter-chart-form__fields > [data-slot='textarea-wrapper'] {
+    order: -1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  /* Leave Save encounter accessible beneath the search while its keyboard is
+     up. A single row keeps both ordinary and emergency access within reach. */
+  [data-keyboard-open]
+    .encounter-chart-form
+    [data-slot='entity-search-options']:not([hidden]):has(
+      > button:nth-child(2):last-child
+    ) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 0.25rem;
+  }
+
+  [data-keyboard-open] .encounter-chart-form__fields {
+    padding-block-end: 0.375rem;
+  }
+
+  [data-keyboard-open]
+    .encounter-chart-form
+    [data-slot='entity-search-options']
+    > button {
+    height: auto;
+    gap: 0.25rem;
+    padding: 0.125rem 0.25rem;
+    line-height: 1.3;
+  }
+
+  [data-keyboard-open]
+    .encounter-chart-form
+    [data-slot='entity-search-options']
+    [data-slot='button-label'] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .encounter-chart-form__fields > .chart-field {
+    margin-block-start: auto;
+  }
+
+  .chart-field {
+    gap: 0.25rem;
+  }
+
+  .chart-field__header {
+    display: contents;
+  }
+
+  /* Suggestions open above the phone field. Its compact result summary sits
+     below the pill while the desktop summary shares the label line. */
+  .chart-field__bulk-result {
+    order: 3;
+    line-height: 1.25;
+  }
+
+  .chart-field__label,
+  .chart-field__session {
+    order: -1;
+  }
+
+  .chart-field__controls {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    order: 2;
+  }
+
+  .chart-field__projection {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    padding: 0.45rem 0.625rem 0.25rem;
+  }
+
+  .chart-field__age-access {
+    justify-content: space-between;
+    gap: 0.375rem;
+  }
+
+  .chart-field__unmask {
+    gap: 0.375rem;
+    padding-inline: 0.625rem;
+    font-size: 0.875rem;
+  }
+
+  .chart-field__projection [data-slot='avatar'] {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .chart-field__dialog [data-slot='modal-root'] > .fixed {
+    top: var(--mieweb-visual-viewport-offset-top, 0px);
+    bottom: auto;
+    height: var(--mieweb-visual-viewport-height, 100dvh);
+  }
+
+  .chart-field__dialog .entity-dialog[data-slot='modal'] {
+    max-height: calc(var(--mieweb-visual-viewport-height, 100dvh) - 0.5rem);
+  }
+}

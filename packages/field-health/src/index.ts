@@ -2,11 +2,16 @@ import './index.css';
 import { registerAllergyListFieldType } from './AllergyListField.js';
 import { CodeLookup } from './CodeLookup/index.js';
 import { registerMedicationListFieldType } from './MedicationListField.js';
+import {
+  registerChartFieldType,
+  type ChartFieldOptions,
+} from './ChartField/ChartField.js';
 import type { CodeLookupConfig } from '@mieweb/ui';
 
 export interface RegisterHealthFieldTypesOptions {
   indexUrl: string;
   locale?: string;
+  chartField?: ChartFieldOptions;
 }
 
 export function registerHealthFieldTypes(
@@ -20,7 +25,26 @@ export function registerHealthFieldTypes(
 
   registerMedicationListFieldType({ codeLookup });
   registerAllergyListFieldType({ codeLookup });
+  registerChartFieldType(options.chartField);
 }
+
+export {
+  ChartField,
+  parseChartReference,
+  registerChartFieldType,
+} from './ChartField/ChartField.js';
+export type {
+  ChartFieldOptions,
+  ChartReference,
+} from './ChartField/ChartField.js';
+export type { ChartDirectoryClients } from './ChartField/components/EntitySearch/stories/useDirectorySearch.js';
+export {
+  createEntitySearchClient,
+  EntitySearchRequestError,
+  type EntitySearchRow,
+  type EntitySearchDetail,
+  type EntitySearchSession,
+} from './ChartField/components/EntitySearch/entitySearchClient.js';
 
 export {
   CodeLookup,

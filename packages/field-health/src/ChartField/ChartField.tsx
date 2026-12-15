@@ -1,0 +1,105 @@
+import { useId } from 'react';
+import type { FieldComponentProps } from '@esheet/core';
+import { registerCustomFieldTypes } from '@esheet/fields';
+import { ChartFieldView } from './components/EntitySearch/stories/ChartField.js';
+import type { ChartDirectoryClients } from './components/EntitySearch/stories/useDirectorySearch.js';
+
+export interface ChartReference {
+  source: string;
+  ref: string;
+}
+
+export interface ChartFieldOptions {
+  clients: ChartDirectoryClients;
+  locale?: string;
+  searchGuide?: string;
+  searchExamples?: readonly { query: string; detail: string }[];
+}
+
+export function parseChartReference(
+  answer: unknown
+): ChartReference | undefined {
+  if (typeof answer !== 'string') return undefined;
+  try {
+    const value: unknown = JSON.parse(answer);
+    if (
+      value &&
+      typeof value === 'object' &&
+      'source' in value &&
+      typeof value.source === 'string' &&
+      value.source.trim() &&
+      'ref' in value &&
+      typeof value.ref === 'string' &&
+      value.ref.trim()
+    ) {
+      return { source: value.source, ref: value.ref };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+export function ChartField({
+  field,
+  response,
+  isPreview,
+  isEnabled,
+  isReadOnly,
+  isRequired,
+  onResponse,
+  chart,
+}: FieldComponentProps & { chart?: ChartFieldOptions }) {
+  const id = useId();
+  const question =
+    'question' in field.definition &&
+    typeof field.definition.question === 'string'
+      ? field.definition.question
+      : 'Chart';
+  const reference = parseChartReference(response?.answer);
+  if (!isPreview) return <p>{question}</p>;
+  if (!chart) return <p role="status">Chart picker is not configured.</p>;
+  if (!isEnabled || isReadOnly)
+    return (
+      <p>
+        {question}: {reference ? 'Chart selected.' : 'No chart selected.'}
+      </p>
+    );
+
+  return (
+    <ChartFieldView
+      id={id}
+      label={question}
+      required={isRequired}
+      locale={chart.locale ?? 'en'}
+      clients={chart.clients}
+      searchGuide={chart.searchGuide}
+      searchExamples={chart.searchExamples}
+      selection={{
+        value: reference,
+        onChange: (next) => {
+          if (next) {
+            const { source, ref } = next;
+            onResponse({ answer: JSON.stringify({ source, ref }) });
+          } else if (reference) {
+            onResponse({ answer: undefined });
+          }
+        },
+      }}
+    />
+  );
+}
+
+export function registerChartFieldType(chart?: ChartFieldOptions): void {
+  registerCustomFieldTypes({
+    chartField: {
+      label: 'ChartField',
+      category: 'selection',
+      answerType: 'text',
+      hasOptions: false,
+      hasMatrix: false,
+      defaultProps: { question: 'Chart' },
+      component: (props) => <ChartField {...props} chart={chart} />,
+    },
+  });
+}
