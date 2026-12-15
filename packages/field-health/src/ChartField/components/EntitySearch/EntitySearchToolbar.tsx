@@ -40,7 +40,7 @@ function hasActions(children: React.ReactNode): boolean {
 
 type Props = Pick<
   EntitySearchProps,
-  'onSourceChange' | 'actions' | 'dir' | 'popupBoundaryRef'
+  'onSourceChange' | 'actions' | 'inlineActions' | 'dir' | 'popupBoundaryRef'
 > & {
   sources: NonNullable<EntitySearchProps['sources']>;
   source: string;
@@ -57,6 +57,7 @@ export function EntitySearchToolbar({
   source,
   onSourceChange,
   actions,
+  inlineActions,
   labels,
   picker,
   pill,
@@ -248,6 +249,7 @@ export function EntitySearchToolbar({
             )}
           </div>
         </div>
+        {inlineActions}
         {disclosure && hasOptions && (
           <Button
             type="button"

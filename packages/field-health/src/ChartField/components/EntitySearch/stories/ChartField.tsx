@@ -123,6 +123,7 @@ function SelectedChart({
 }
 
 interface ChartFieldWorkflowProps {
+  inlineActions?: React.ReactNode;
   clients: ChartDirectoryClients;
   searchGuide?: string;
   searchExamples?: readonly { query: string; detail: string }[];
@@ -138,6 +139,7 @@ interface ChartFieldWorkflowProps {
 
 /** Keep the demo directory and access policy separate from the chart field layout. */
 function useChartFieldWorkflow({
+  inlineActions,
   clients,
   searchGuide,
   searchExamples,
@@ -236,6 +238,7 @@ function useChartFieldWorkflow({
     ),
     search: (
       <EntitySearch
+        inlineActions={inlineActions}
         mode="picker"
         pickerAppearance="pill"
         popupBoundaryRef={isKeyboardOpen ? keyboardBoundary : undefined}

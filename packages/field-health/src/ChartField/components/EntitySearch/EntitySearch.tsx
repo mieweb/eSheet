@@ -121,6 +121,8 @@ export interface EntitySearchProps
   onRetry?: () => void;
   /** Host controls such as starting or ending a Break Glass session. */
   actions?: React.ReactNode;
+  /** Always-visible controls beside the query, before the More menu. */
+  inlineActions?: React.ReactNode;
   renderItem?: (item: EntitySearchItem) => React.ReactNode;
   /** Picker-only secondary command. Supplying this opts into a grid popup with a separate action cell. */
   getItemAction?: AutocompleteProps<EntitySearchItem>['getItemAction'];
@@ -152,6 +154,7 @@ export const EntitySearch = React.forwardRef<HTMLElement, EntitySearchProps>(
       error,
       onRetry,
       actions,
+      inlineActions,
       renderItem,
       getItemAction,
       labels,
@@ -342,6 +345,7 @@ export const EntitySearch = React.forwardRef<HTMLElement, EntitySearchProps>(
           source={source}
           onSourceChange={onSourceChange}
           actions={actions}
+          inlineActions={inlineActions}
           labels={text}
           className={classNames?.controls}
         >

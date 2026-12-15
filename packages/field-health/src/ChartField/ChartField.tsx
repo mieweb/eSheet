@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { FieldComponentProps } from '@esheet/core';
 import { registerCustomFieldTypes } from '@esheet/fields';
 import { ChartFieldView } from './components/EntitySearch/stories/ChartField.js';
@@ -10,6 +10,7 @@ export interface ChartReference {
 }
 
 export interface ChartFieldOptions {
+  inlineActions?: ReactNode;
   clients: ChartDirectoryClients;
   locale?: string;
   searchGuide?: string;
@@ -73,6 +74,7 @@ export function ChartField({
       required={isRequired}
       locale={chart.locale ?? 'en'}
       clients={chart.clients}
+      inlineActions={chart.inlineActions}
       searchGuide={chart.searchGuide}
       searchExamples={chart.searchExamples}
       selection={{
