@@ -446,21 +446,28 @@ function useChartFieldWorkflow({
             }
           />
         )}
-        {showProtectedAccess && picker.accessError && !picker.promptOpen && (
-          <div className="chart-field__error flex flex-wrap items-center gap-3">
-            <p role="alert" className="text-destructive text-sm">
-              {picker.revealDenied ? copy.revealDenied : copy.rejected}
-            </p>
-            <Button
-              className="min-h-11"
-              variant="outline"
-              type="button"
-              onClick={picker.retryAccess}
-            >
-              {copy.retry}
-            </Button>
-          </div>
-        )}
+        {(picker.detailError || (showProtectedAccess && picker.accessError)) &&
+          !picker.promptOpen && (
+            <div className="chart-field__error flex flex-wrap items-center gap-3">
+              <p role="alert" className="text-destructive text-sm">
+                {picker.detailError
+                  ? copy.chartReadFailed
+                  : picker.revealDenied
+                  ? copy.revealDenied
+                  : copy.rejected}
+              </p>
+              <Button
+                className="min-h-11"
+                variant="outline"
+                type="button"
+                onClick={
+                  picker.detailError ? picker.refresh : picker.retryAccess
+                }
+              >
+                {copy.retry}
+              </Button>
+            </div>
+          )}
         {showProtectedAccess &&
           picker.promptOpen &&
           picker.policy &&

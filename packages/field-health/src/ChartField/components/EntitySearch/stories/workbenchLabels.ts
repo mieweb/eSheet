@@ -55,6 +55,8 @@ export const workbenchLabels = {
     discoverOnly: 'Matching charts stay masked.',
     expires: 'Access expires',
     rejected: 'The directory could not complete this action.',
+    chartReadFailed:
+      'Could not load the selected chart. Your selection is unchanged.',
     failed: 'Unavailable directories',
     note: 'Enter at least ten characters.',
     retry: 'Retry',
@@ -154,6 +156,7 @@ export const workbenchLabels = {
     discoverOnly: 'تبقى هويات النتائج محجوبة.',
     expires: 'ينتهي الوصول',
     rejected: 'تعذر إكمال هذا الإجراء.',
+    chartReadFailed: 'تعذر تحميل الملف المحدد. لم يتغير اختيارك.',
     failed: 'أدلة غير متاحة',
     note: 'أدخل عشرة أحرف على الأقل.',
     retry: 'إعادة المحاولة',

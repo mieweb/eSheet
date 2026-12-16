@@ -7,6 +7,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { useState } from 'react';
+import { EntitySearchRequestError } from './ChartField/components/EntitySearch/entitySearchClient.js';
 import { useTemporaryAccess } from './ChartField/components/EntitySearch/stories/useTemporaryAccess.js';
 import {
   useKeyboardInset,
@@ -330,6 +331,28 @@ describe('field-health', () => {
       expect(onResponse).toHaveBeenLastCalledWith({ answer: undefined });
       expect(screen.queryByDisplayValue(choice.label)).toBeNull();
     });
+
+    it.each([403, 404, 500])(
+      'preserves the saved chart and allows retry after a %i read failure',
+      async (status) => {
+        const chart = { ...makeChart(), showProtectedAccess: false };
+        chart.clients.corporate.read.mockRejectedValueOnce(
+          new EntitySearchRequestError(status)
+        );
+        const props = createProps(
+          { id: 'patient', question: 'Patient' },
+          { answer: JSON.stringify({ source: choice.source, ref: choice.ref }) }
+        );
+        render(<ChartField {...props} chart={chart} />);
+        expect((await screen.findByRole('alert')).textContent).toContain(
+          'selected chart'
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+        await screen.findByDisplayValue(choice.label);
+        expect(screen.queryByRole('alert')).toBeNull();
+        expect(props.onResponse).not.toHaveBeenCalled();
+      }
+    );
 
     it('passes a saved reference to the picker but does not mount it in read-only mode', async () => {
       const chart = makeChart();

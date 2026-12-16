@@ -171,10 +171,8 @@ export function useChartPicker(
     return () => abort.abort();
   }, [clients, protectedAvailable, capabilityRevision]);
   const policy = protectedAvailable ? capabilities?.sessionPolicy : undefined;
-  const invalidSelector = useCallback(() => {
-    sessionRef.current = undefined;
-    end();
-  }, [sessionRef, end]);
+  // A record-level denial does not prove the server revoked the session.
+  const invalidSelector = end;
   const revokeOrdinary = useCallback(
     async (target: Revocation) => {
       setRevocation(target);
@@ -347,30 +345,18 @@ export function useChartPicker(
       .catch((error: unknown) => {
         if (controller.signal.aborted || atStart !== epoch.current) return;
         setProjection(undefined);
-        if (error instanceof EntitySearchRequestError) {
-          if (selector && error.status === 403) {
-            invalidSelector();
-            return;
-          }
-          if (error.status === 404 || (!selector && error.status === 403)) {
-            edit(draft);
-            return;
-          }
+        if (
+          selector &&
+          error instanceof EntitySearchRequestError &&
+          error.status === 403
+        ) {
+          invalidSelector();
+          return;
         }
         setReadError(key);
       });
     return () => controller.abort();
-  }, [
-    clients,
-    key,
-    source,
-    ref,
-    readable,
-    selector,
-    invalidSelector,
-    edit,
-    draft,
-  ]);
+  }, [clients, key, source, ref, readable, selector, invalidSelector]);
   useEffect(() => {
     if (!remoteValue?.expiresAt) return;
     const timer = window.setTimeout(
@@ -657,11 +643,11 @@ export function useChartPicker(
       busy || status === 'closing' || (!!revocation && !revocation.failed),
     detailLoading: !!selected && readable && !detail && readError !== key,
     revealDenied: actionError === 'denied',
+    detailError: !!key && readError === key,
     accessError:
       !!actionError ||
       status === 'failed' ||
       !!revocation?.failed ||
-      capabilityError ||
-      (!!key && readError === key),
+      capabilityError,
   };
 }

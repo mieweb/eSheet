@@ -52,9 +52,6 @@ export function useTemporaryAccess(clients: ChartDirectoryClients) {
               scoped.current.clear();
             })()
           );
-        } else {
-          // A rejected session selector is already invalid.
-          scoped.current.clear();
         }
         const results = await Promise.allSettled(revocations);
         setStatus(
