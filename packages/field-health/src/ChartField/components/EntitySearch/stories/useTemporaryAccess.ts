@@ -6,6 +6,7 @@ import type { ChartDirectoryClients } from './useDirectorySearch.js';
 export function useTemporaryAccess(clients: ChartDirectoryClients) {
   const sessionRef = useRef<string | undefined>(undefined);
   const ordinary = useRef(new Map<string, Promise<unknown>>());
+  const scoped = useRef(new Map<string, Promise<unknown>>());
   const inFlight = useRef<Promise<void> | undefined>(undefined);
   const [status, setStatus] = useState<'ready' | 'closing' | 'failed'>('ready');
 
@@ -13,7 +14,8 @@ export function useTemporaryAccess(clients: ChartDirectoryClients) {
     (ref: string, sessionId?: string) => {
       const request = clients.protected.reveal(ref, sessionId);
       // Even a dropped response could have installed the grant on the service.
-      ordinary.current.set(
+      const grants = sessionId ? scoped.current : ordinary.current;
+      grants.set(
         ref,
         request.catch(() => undefined)
       );
@@ -26,29 +28,40 @@ export function useTemporaryAccess(clients: ChartDirectoryClients) {
     if (inFlight.current) return inFlight.current;
     const session = sessionRef.current;
     const grants = Array.from(ordinary.current);
-    if (!session && !grants.length) return Promise.resolve();
+    if (!session && !grants.length && !scoped.current.size)
+      return Promise.resolve();
     setStatus('closing');
     const task = (async () => {
       try {
         // An Unmask already in transit must settle before its corresponding revocation.
-        await Promise.all(grants.map(([, pending]) => pending));
+        await Promise.all([
+          ...grants.map(([, pending]) => pending),
+          ...scoped.current.values(),
+        ]);
+        const revocations = grants.map(async ([ref, pending]) => {
+          if (ordinary.current.get(ref) !== pending) return;
+          await clients.protected.remask(ref);
+          if (ordinary.current.get(ref) === pending)
+            ordinary.current.delete(ref);
+        });
         if (session) {
-          await clients.protected.endSession(session);
-          sessionRef.current = undefined;
-          ordinary.current.clear();
-        } else {
-          const revocations = await Promise.allSettled(
-            grants.map(async ([ref]) => {
-              await clients.protected.remask(ref);
-              ordinary.current.delete(ref);
-            })
+          revocations.push(
+            (async () => {
+              await clients.protected.endSession(session);
+              sessionRef.current = undefined;
+              scoped.current.clear();
+            })()
           );
-          if (revocations.some((result) => result.status === 'rejected')) {
-            setStatus('failed');
-            return;
-          }
+        } else {
+          // A rejected session selector is already invalid.
+          scoped.current.clear();
         }
-        setStatus('ready');
+        const results = await Promise.allSettled(revocations);
+        setStatus(
+          results.some((result) => result.status === 'rejected')
+            ? 'failed'
+            : 'ready'
+        );
       } catch {
         setStatus('failed');
       } finally {
@@ -60,15 +73,16 @@ export function useTemporaryAccess(clients: ChartDirectoryClients) {
   }, [clients]);
   const remask = useCallback(
     (ref: string, sessionId?: string) => {
-      const request = Promise.resolve(ordinary.current.get(ref)).then(() =>
+      const grants = sessionId ? scoped.current : ordinary.current;
+      const request = Promise.resolve(grants.get(ref)).then(() =>
         clients.protected.remask(ref, sessionId)
       );
       // End/unmount must wait for this mutation too. If it fails, retain the
       // reference so closing the host can still revoke the corresponding grant.
       const settled = request.catch(() => undefined);
-      ordinary.current.set(ref, settled);
+      grants.set(ref, settled);
       return request.then((value) => {
-        if (ordinary.current.get(ref) === settled) ordinary.current.delete(ref);
+        if (grants.get(ref) === settled) grants.delete(ref);
         return value;
       });
     },

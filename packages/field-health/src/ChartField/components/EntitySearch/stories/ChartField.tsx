@@ -213,7 +213,7 @@ function useChartFieldWorkflow({
     label: label ?? copy.chart,
     guide: (
       <SearchGuide
-        context={required ? 'form' : 'picker'}
+        context={selection ? 'chart' : required ? 'form' : 'picker'}
         locale={locale}
         hint={searchGuide}
         searches={searchExamples}

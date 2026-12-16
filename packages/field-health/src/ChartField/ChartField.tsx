@@ -51,7 +51,7 @@ export function ChartField({
   onResponse,
   chart,
 }: FieldComponentProps & { chart?: ChartFieldOptions }) {
-  const id = useId();
+  const id = `${useId()}-answer-${field.definition.id}`;
   const question =
     'question' in field.definition &&
     typeof field.definition.question === 'string'

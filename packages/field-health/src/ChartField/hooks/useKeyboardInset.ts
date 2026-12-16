@@ -42,6 +42,7 @@ interface NativeKeyboardEvent extends Event {
 }
 
 const CLOSED: KeyboardInsetState = { keyboardInset: 0, isKeyboardOpen: false };
+let publishers = 0;
 
 /**
  * Tracks the on-screen keyboard and publishes it on `<html>`.
@@ -126,6 +127,7 @@ export function useKeyboardInset(
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
     const root = document.documentElement;
+    const viewport = window.visualViewport;
 
     const publish = (keyboardInset: number) => {
       const isKeyboardOpen = keyboardInset > 0;
@@ -139,15 +141,17 @@ export function useKeyboardInset(
     };
 
     const clear = () => {
+      setState(CLOSED);
+      if (--publishers > 0) return;
       root.style.removeProperty(KEYBOARD_INSET_VAR);
       root.style.removeProperty(VISUAL_VIEWPORT_HEIGHT_VAR);
       root.style.removeProperty(VISUAL_VIEWPORT_OFFSET_TOP_VAR);
       root.removeAttribute(KEYBOARD_OPEN_ATTRIBUTE);
       root.removeAttribute(KEYBOARD_SOURCE_ATTRIBUTE);
-      setState(CLOSED);
     };
 
     if (source === 'native') {
+      publishers++;
       const handleWillShow = (event: Event) => {
         publish(
           Math.max(
@@ -170,8 +174,8 @@ export function useKeyboardInset(
       };
     }
 
-    const viewport = window.visualViewport;
     if (!viewport) return;
+    publishers++;
 
     let frame = 0;
 

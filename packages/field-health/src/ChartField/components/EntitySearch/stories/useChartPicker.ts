@@ -65,11 +65,16 @@ export function useChartPicker(
   const [draft, setDraft] = useState('');
   const [localSelection, setLocalSelection] = useState<RecordRef>();
   const selected = selection ? selection.value : localSelection;
-  const controlledChange = selection?.onChange;
+  const controlledChange = useRef(selection?.onChange);
+  useEffect(() => {
+    controlledChange.current = selection?.onChange;
+  }, [selection?.onChange]);
   const setSelected = useCallback(
     (value: RecordRef | undefined) =>
-      controlledChange ? controlledChange(value) : setLocalSelection(value),
-    [controlledChange]
+      controlledChange.current
+        ? controlledChange.current(value)
+        : setLocalSelection(value),
+    []
   );
   const [projection, setProjection] = useState<{
     key: string;
@@ -310,23 +315,25 @@ export function useChartPicker(
     )
       commit(row);
   }
+  const source = selected?.source;
+  const ref = selected?.ref;
   useEffect(() => {
     if (
       !key ||
-      !selected ||
+      !ref ||
       !readable ||
-      (selected.source !== 'protected' && selected.source !== 'corporate')
+      (source !== 'protected' && source !== 'corporate')
     )
       return;
     const controller = new AbortController();
     const atStart = epoch.current;
-    const client = clients[selected.source];
+    const client = clients[source];
     void client
-      .read(selected.ref, selector, controller.signal)
+      .read(ref, selector, controller.signal)
       .then((record) => {
         if (controller.signal.aborted || atStart !== epoch.current) return;
         if (
-          !sameRecord(record, selected) ||
+          !sameRecord(record, { source, ref }) ||
           !hasDetail(record) ||
           expired(record)
         ) {
@@ -356,7 +363,8 @@ export function useChartPicker(
   }, [
     clients,
     key,
-    selected,
+    source,
+    ref,
     readable,
     selector,
     invalidSelector,

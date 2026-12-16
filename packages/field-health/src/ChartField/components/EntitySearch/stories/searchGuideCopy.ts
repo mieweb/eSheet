@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Medical Informatics Engineering, LLC. */
 export type GuideContext =
+  | 'chart'
   | 'picker'
   | 'form'
   | 'ehr'
@@ -85,6 +86,13 @@ const pickerSearches = [
   searches.discovery,
 ];
 const examples = {
+  chart: [
+    {
+      query: 'Morgan',
+      en: 'Enter a name and select the matching chart from the results.',
+      ar: 'أدخل اسمًا واختر الملف المطابق من النتائج.',
+    },
+  ],
   clinic: [searches.assignedMrn],
   phone: [searches.registeredName],
   picker: pickerSearches,
@@ -232,6 +240,17 @@ export function searchGuideCopy(
     guidance: undefined,
   };
   const guides = {
+    chart: {
+      hint:
+        language === 'ar'
+          ? 'ابحث عن ملف بالاسم.'
+          : 'Search for a chart by name.',
+      introduction:
+        language === 'ar'
+          ? 'تحقق من تفاصيل الملف قبل اختياره.'
+          : 'Check the chart details before selecting a result.',
+      guidance: undefined,
+    },
     picker,
     form: picker,
     clinic: {
@@ -265,7 +284,8 @@ export function searchGuideCopy(
       guidance: copy.phoneOptions,
     },
   };
-  const registration = context === 'clinic' || context === 'phone';
+  const hideContactTips =
+    context === 'chart' || context === 'clinic' || context === 'phone';
   const directory = context === 'ehr' || context === 'connected';
   const effect =
     directory && mayRevealIdentity !== false
@@ -276,8 +296,8 @@ export function searchGuideCopy(
   return {
     ...copy,
     ...guides[context],
-    addTip: registration ? undefined : copy.addTip,
-    identifierTip: registration
+    addTip: hideContactTips ? undefined : copy.addTip,
+    identifierTip: hideContactTips
       ? undefined
       : ['connected', 'device', 'personal'].includes(context)
       ? copy.identifiersTip + ' ' + copy.newSystemTip

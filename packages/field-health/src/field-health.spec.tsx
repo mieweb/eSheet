@@ -2,10 +2,16 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react';
 import { useState } from 'react';
+import { useTemporaryAccess } from './ChartField/components/EntitySearch/stories/useTemporaryAccess.js';
+import {
+  useKeyboardInset,
+  KEYBOARD_INSET_VAR,
+} from './ChartField/hooks/useKeyboardInset.js';
 import {
   formDefinitionSchema,
   normalizeDefinition,
@@ -245,6 +251,50 @@ describe('field-health', () => {
       } satisfies ChartFieldOptions;
     }
 
+    it('retries only failed ordinary grants after ending a session', async () => {
+      const { clients } = makeChart();
+      const remask = vi
+        .fn(() => clients.corporate.read())
+        .mockRejectedValueOnce(new Error('offline'));
+      const endSession = vi.fn(async () => undefined);
+      const provider = {
+        ...clients.protected,
+        reveal: clients.corporate.read,
+        remask,
+        endSession,
+      };
+      const { result } = renderHook(() =>
+        useTemporaryAccess({ ...clients, protected: provider })
+      );
+      await result.current.reveal('a');
+      result.current.sessionRef.current = 'session';
+      await result.current.reveal('a', 'session');
+      await result.current.reveal('b', 'session');
+      await act(() => result.current.close());
+      expect(result.current.status).toBe('failed');
+      expect(endSession).toHaveBeenCalledWith('session');
+      await act(() => result.current.close());
+      expect(result.current.status).toBe('ready');
+      expect(remask.mock.calls).toEqual([['a'], ['a']]);
+      expect(endSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps keyboard metrics until the last picker detaches', () => {
+      const useNative = () => useKeyboardInset({ source: 'native' });
+      const first = renderHook(useNative);
+      const second = renderHook(useNative);
+      const style = document.documentElement.style;
+      act(() => {
+        window.dispatchEvent(
+          Object.assign(new Event('keyboardWillShow'), { keyboardHeight: 220 })
+        );
+      });
+      first.unmount();
+      expect(style.getPropertyValue(KEYBOARD_INSET_VAR)).toBe('220px');
+      second.unmount();
+      expect(style.getPropertyValue(KEYBOARD_INSET_VAR)).toBe('');
+    });
+
     it('stores only a reference on selection and clears it when the query is edited', async () => {
       const chart = makeChart();
       const onResponse = vi.fn();
@@ -284,7 +334,7 @@ describe('field-health', () => {
     it('passes a saved reference to the picker but does not mount it in read-only mode', async () => {
       const chart = makeChart();
       const props = createProps(
-        { question: 'Patient' },
+        { id: 'patient', question: 'Patient' },
         { answer: JSON.stringify({ source: choice.source, ref: choice.ref }) }
       );
       const { rerender } = render(<ChartField {...props} chart={chart} />);
@@ -298,6 +348,9 @@ describe('field-health', () => {
         ).toBe(choice.label)
       );
       chart.clients.corporate.read.mockClear();
+      expect(screen.getByRole('combobox').id).toMatch(/-answer-patient$/);
+      rerender(<ChartField {...props} onResponse={vi.fn()} chart={chart} />);
+      expect(chart.clients.corporate.read).not.toHaveBeenCalled();
       rerender(<ChartField {...props} isReadOnly chart={chart} />);
       expect(screen.getByText('Patient: Chart selected.')).toBeTruthy();
       expect(screen.queryByRole('combobox')).toBeNull();
