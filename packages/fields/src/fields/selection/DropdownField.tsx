@@ -25,9 +25,10 @@ export const DropdownField = React.memo(function DropdownField({
     (response?.selected as SelectedOption | undefined)?.id ?? null;
 
   if (isPreview) {
+    const clearable = def.clearable !== false;
     const clearOption = { value: '__clear__', label: '— None —' };
     const selectOptions = [
-      ...(selectedId ? [clearOption] : []),
+      ...(clearable && selectedId ? [clearOption] : []),
       ...options.map((o) => ({ value: o.id, label: o.value })),
     ];
 
@@ -52,7 +53,7 @@ export const DropdownField = React.memo(function DropdownField({
           value={selectedId || ''}
           onValueChange={(val) => {
             if (!val || val === '__clear__') {
-              onResponse({ selected: undefined });
+              if (clearable) onResponse({ selected: undefined });
             } else {
               const opt = options.find((o) => o.id === val);
               if (opt)
