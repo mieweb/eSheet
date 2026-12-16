@@ -366,6 +366,9 @@ importers:
       '@mieweb/ui':
         specifier: 0.12.1-dev.20
         version: 0.12.1-dev.20(@esheet/builder@packages+builder)(@esheet/core@packages+core)(@esheet/fields@packages+fields)(@esheet/renderer@packages+renderer)(@kerebron/editor-kits@0.8.12(svelte@5.56.10(@typescript-eslint/types@8.67.0)))(@kerebron/editor@0.8.12)(@kerebron/extension-basic-editor@0.8.12)(@kerebron/extension-menu@0.8.12(patch_hash=ad7cb66c09edc0a21db0b9f3b4131f4806f4921cd8792d5cf9980f0eeb9295c9))(@kerebron/wasm@0.8.12)(ag-grid-community@35.3.1)(ag-grid-react@35.3.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(js-yaml@5.2.3)(katex@0.16.47)(mermaid@11.16.1)(papaparse@5.5.4)(react-dom@19.2.8(react@19.2.8))(react-markdown@10.1.0(@types/react@19.2.18)(react@19.2.8))(react@19.2.8)(rehype-sanitize@6.0.0)(remark-gfm@4.0.1)
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
       lucide-react:
         specifier: ^1.31.0
         version: 1.31.0(react@19.2.8)

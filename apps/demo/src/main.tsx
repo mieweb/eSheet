@@ -26,6 +26,7 @@ import { CollabPlaygroundView } from './views/CollabPlaygroundView';
 import { LinkedResponsesView } from './views/LinkedResponsesView';
 import { Navbar } from './components/Navbar';
 import { BrandInitializer } from './components/BrandInitializer';
+import { demoChartFieldOptions } from './ChartField/demoDirectory';
 
 if (localStorage.getItem('mieweb-ui-theme') === null) {
   localStorage.setItem('mieweb-ui-theme', 'light');
@@ -37,6 +38,7 @@ registerAutocompleteFieldType();
 registerResponseReferenceFieldType();
 registerHealthFieldTypes({
   indexUrl: `${import.meta.env.BASE_URL}codify`.replace(/\/$/, ''),
+  chartField: demoChartFieldOptions,
 });
 registerActivityFieldType();
 registerDocumentListFieldType();

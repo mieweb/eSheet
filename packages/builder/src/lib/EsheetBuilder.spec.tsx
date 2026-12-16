@@ -348,6 +348,37 @@ describe('EsheetBuilder', () => {
     ).toBe('');
   });
 
+  it('persists the clearing preference only for single-select dropdowns', () => {
+    const form = createFormStore({
+      id: 'clearing',
+      pages: [
+        {
+          id: 'main',
+          fields: [
+            { id: 'choice', fieldType: 'dropdown' },
+            { id: 'radio', fieldType: 'radio' },
+          ],
+        },
+      ],
+    });
+    const ui = createUIStore();
+    ui.getState().selectField('choice');
+    const view = renderWithContexts(form, ui, <EditPanel />);
+    const label = 'Allow clearing selection';
+    const checkbox = () => screen.getByLabelText<HTMLInputElement>(label);
+    expect(checkbox().checked).toBe(true);
+    fireEvent.click(checkbox());
+    view.unmount();
+
+    const reopened = createFormStore(form.getState().hydrateDefinition());
+    renderWithContexts(reopened, ui, <EditPanel />);
+    expect(checkbox().checked).toBe(false);
+    fireEvent.click(checkbox());
+    expect(checkbox().checked).toBe(true);
+    act(() => ui.getState().selectField('radio'));
+    expect(screen.queryByLabelText(label)).toBeNull();
+  });
+
   it('edits default options and text answers through core store actions', () => {
     const form = createFormStore({
       id: 'defaults',

@@ -64,6 +64,7 @@ export default defineConfig(() => ({
         '@esheet/catalog/runtime',
         '@esheet/core',
         '@esheet/fields',
+        '@esheet/renderer',
         '@mieweb/ui',
         'lucide-react',
         'react',

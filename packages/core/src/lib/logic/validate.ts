@@ -12,6 +12,7 @@ import type {
 } from '../types.js';
 import type { NormalizedDefinition } from '../functions/normalize.js';
 import { evaluateOptionVisibility } from './conditions.js';
+import { getFieldTypeMeta } from '../registry.js';
 import {
   isFieldEffectivelyActive,
   resolveEffect,
@@ -112,6 +113,10 @@ export function validateField(
 
   const errors: ValidationError[] = [];
   const response = responses[fieldId];
+  const isAnswerEmpty = getFieldTypeMeta(definition.fieldType)?.isAnswerEmpty;
+  const emptyForRequired = isAnswerEmpty
+    ? isAnswerEmpty(response?.answer)
+    : isResponseEmpty(response);
   const def = definition as {
     softRequired?: boolean;
     validators?: FieldValidator[];
@@ -126,7 +131,7 @@ export function validateField(
       responses,
       dangerouslyAllowJS
     ) &&
-    isResponseEmpty(response)
+    emptyForRequired
   ) {
     const severity = resolveRequiredSeverity(definition);
     errors.push({
@@ -170,7 +175,7 @@ export function validateField(
   }
 
   // --- Soft required check ---
-  if (def.softRequired && isResponseEmpty(response)) {
+  if (def.softRequired && emptyForRequired) {
     errors.push({
       fieldId,
       rule: 'softRequired',

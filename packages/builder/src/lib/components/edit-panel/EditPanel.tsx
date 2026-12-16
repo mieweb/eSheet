@@ -266,6 +266,23 @@ function FieldSpecificEditor({
   onUpdate: (patch: Partial<Omit<FieldDefinition, 'fields'>>) => void;
 }): React.JSX.Element | null {
   const PropertyEditor = getFieldPropertyEditor(def.fieldType);
+  if (!PropertyEditor && def.fieldType === 'dropdown') {
+    return (
+      <label className="ms:flex ms:items-center ms:gap-2 ms:text-sm ms:text-mstext ms:cursor-pointer">
+        <input
+          type="checkbox"
+          checked={!('clearable' in def) || def.clearable !== false}
+          onChange={(e) =>
+            onUpdate({
+              clearable: e.currentTarget.checked,
+            } as Parameters<typeof onUpdate>[0])
+          }
+          className="ms:h-4 ms:w-4 ms:accent-msprimary"
+        />
+        Allow clearing selection
+      </label>
+    );
+  }
   if (!PropertyEditor) return null;
 
   return (

@@ -611,6 +611,8 @@ export interface BooleanFieldDefinition extends BaseFieldDefinition {
 
 export interface DropdownFieldDefinition extends BaseFieldDefinition {
   fieldType: 'dropdown';
+  /** Set to false to prevent clearing a selection. Defaults to true. */
+  clearable?: boolean;
   options?: FieldOption[];
 }
 
@@ -1086,6 +1088,7 @@ const booleanFieldSchema = z.strictObject({
 const dropdownFieldSchema = z.strictObject({
   ...baseFieldProps,
   fieldType: z.literal('dropdown'),
+  clearable: z.optional(z.boolean()),
   options: z.optional(z.array(fieldOptionSchema)),
 });
 
@@ -1657,6 +1660,8 @@ export interface FieldTypeMeta {
   category: FieldCategory;
   /** How this field type stores its answer. */
   answerType: AnswerType;
+  /** Override how required and recommended checks recognize an empty answer. */
+  isAnswerEmpty?: (answer: unknown) => boolean;
   /** Whether the field has selectable options. */
   hasOptions: boolean;
   /** Whether the field uses a matrix (rows + columns). */

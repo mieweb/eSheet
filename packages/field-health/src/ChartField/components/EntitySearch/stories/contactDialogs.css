@@ -1,0 +1,269 @@
+/* Copyright (c) 2026 Medical Informatics Engineering, LLC. */
+/* The demo hosts share the library Modal's focus handling and scrolling. */
+.entity-dialog[data-slot='modal'] {
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+
+.entity-dialog {
+  --entity-dialog-inset: clamp(1.125rem, 4vw, 1.75rem);
+}
+
+.entity-dialog .entity-dialog__title {
+  font-size: clamp(1.45rem, 4vw, 1.95rem);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.entity-dialog .entity-dialog__header,
+.entity-dialog .entity-contact-detail__profile {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.5rem var(--entity-dialog-inset);
+  border: 0;
+  background: color-mix(in srgb, var(--color-primary) 6%, var(--color-card));
+}
+
+.entity-dialog__symbol,
+.entity-dialog__policy > svg {
+  flex: none;
+}
+
+.entity-dialog__symbol {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.85rem;
+  color: var(--color-primary-800);
+  background: var(--color-primary-100);
+}
+
+.entity-dialog__symbol--protected {
+  color: var(--color-warning-900);
+  background: var(--color-warning-100);
+}
+
+.entity-dialog .entity-dialog__scroll {
+  padding: 0;
+}
+
+.entity-dialog .entity-contact-detail__portrait {
+  width: clamp(4.5rem, 12vw, 6.75rem);
+  height: clamp(4.5rem, 12vw, 6.75rem);
+  flex: none;
+  color: var(--color-primary-800);
+  background: var(--color-primary-100);
+  font-size: 2.2rem;
+  box-shadow: 0 0 0 3px var(--color-card);
+}
+
+.entity-contact-detail__portrait[data-state='masked'] {
+  color: var(--color-warning-900);
+  background: var(--color-warning-100);
+}
+
+.entity-contact-detail__portrait svg {
+  width: 40%;
+  height: 40%;
+  stroke-width: 1.6;
+}
+
+.entity-contact-detail__identity {
+  min-width: 0;
+}
+
+.entity-contact-detail__identity > p {
+  margin-top: 0.45rem;
+  color: var(--color-muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.entity-contact-detail__source,
+.entity-contact-detail__source > span {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.entity-contact-detail__source {
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.entity-contact-detail__source svg,
+.entity-contact-detail__notice svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.entity-contact-detail__masked {
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  color: var(--color-warning-900);
+  background: var(--color-warning-100);
+}
+
+.entity-contact-detail__body,
+.entity-dialog__message,
+.entity-dialog .entity-dialog__fields {
+  padding: 1.25rem var(--entity-dialog-inset);
+}
+
+.entity-contact-detail__body:empty {
+  padding: 0;
+}
+
+.entity-contact-detail__body,
+.entity-dialog .entity-dialog__fields {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+}
+
+.entity-contact-detail__notice,
+.entity-dialog__policy {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.85rem 1rem;
+  border-inline-start: 3px solid var(--color-warning-500);
+  border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--color-warning) 9%, var(--color-card));
+}
+
+.entity-contact-detail__notice svg,
+.entity-dialog__policy > svg {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+}
+
+.entity-dialog__policy > svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.entity-dialog__policy p,
+.entity-contact-detail__expiry {
+  margin-top: 0.25rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+
+.entity-contact-detail__section h3,
+.entity-dialog__policy dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.entity-contact-detail__section dl {
+  margin-top: 0.35rem;
+}
+
+.entity-contact-detail__section dl > div {
+  display: grid;
+  grid-template-columns: minmax(5.5rem, 30%) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 0.55rem;
+}
+
+.entity-contact-detail__section dl > div + div {
+  border-top: 1px solid var(--color-border);
+}
+
+.entity-contact-detail__section dt,
+.entity-dialog__policy dt {
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+
+.entity-contact-detail__section dd,
+.entity-contact-detail__notes {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.entity-contact-detail__notes li {
+  margin-top: 0.45rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--color-primary-300);
+  white-space: pre-line;
+}
+
+.entity-dialog .entity-dialog__footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.85rem var(--entity-dialog-inset);
+}
+
+.entity-dialog .entity-dialog__footer button,
+.entity-dialog__fields :is(input, select) {
+  min-height: 44px;
+}
+
+.entity-dialog .entity-dialog__footer button {
+  height: auto;
+  max-width: 100%;
+}
+
+.entity-dialog__footer [data-slot='button-label'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.entity-dialog .entity-dialog__footer svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.entity-dialog:dir(rtl) .entity-dialog__back-icon {
+  transform: scaleX(-1);
+}
+
+@media (min-width: 640px) {
+  .entity-contact-detail .entity-dialog__footer:has(> button:nth-child(4)) {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .entity-dialog[data-slot='modal'] {
+    align-self: flex-end;
+    min-height: 0;
+    max-height: calc(100dvh - max(0.75rem, env(safe-area-inset-top)));
+    padding-top: 0;
+    padding-bottom: max(
+      0px,
+      var(--mieweb-safe-area-bottom, env(safe-area-inset-bottom))
+    );
+    border-width: 1px 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+  }
+
+  .entity-dialog .entity-dialog__header,
+  .entity-dialog .entity-contact-detail__profile {
+    padding-block: 1.125rem;
+  }
+
+  .entity-dialog .entity-dialog__footer {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .entity-dialog__footer > button:only-child {
+    grid-column: 1 / -1;
+  }
+}

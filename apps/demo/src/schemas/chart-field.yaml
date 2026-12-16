@@ -1,0 +1,12 @@
+id: chart-field-demo
+title: ChartField
+pages:
+  - id: intake
+    fields:
+      - id: patient
+        fieldType: chartField
+        question: Patient
+        required: true
+      - id: reason
+        fieldType: text
+        question: Reason for visit
