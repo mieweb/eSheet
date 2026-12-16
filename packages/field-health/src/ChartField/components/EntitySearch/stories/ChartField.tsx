@@ -124,6 +124,7 @@ function SelectedChart({
 
 interface ChartFieldWorkflowProps {
   inlineActions?: React.ReactNode;
+  showProtectedAccess?: boolean;
   clients: ChartDirectoryClients;
   searchGuide?: string;
   searchExamples?: readonly { query: string; detail: string }[];
@@ -140,6 +141,7 @@ interface ChartFieldWorkflowProps {
 /** Keep the demo directory and access policy separate from the chart field layout. */
 function useChartFieldWorkflow({
   inlineActions,
+  showProtectedAccess = true,
   clients,
   searchGuide,
   searchExamples,
@@ -219,7 +221,7 @@ function useChartFieldWorkflow({
         searches={searchExamples}
       />
     ),
-    progress: (picker.bulkRunning || outcome) && (
+    progress: showProtectedAccess && (picker.bulkRunning || outcome) && (
       <p
         className="chart-field__bulk-result text-muted-foreground text-sm"
         role="status"
@@ -246,20 +248,24 @@ function useChartFieldWorkflow({
         dir={direction}
         className="min-w-0 flex-1"
         items={picker.items}
-        getItemAction={(row: EntitySearchRow) => {
-          if (row.source !== 'protected' || !row.ordinaryAction) return;
-          const unmask = row.ordinaryAction === 'reveal';
-          return {
-            label: unmask ? copy.unmask : copy.remask,
-            icon: unmask ? (
-              <UnlockKeyhole aria-hidden="true" size={16} />
-            ) : (
-              <LockKeyhole aria-hidden="true" size={16} />
-            ),
-            disabled: picker.pending,
-            onClick: () => picker.applyRowAction(row),
-          };
-        }}
+        getItemAction={
+          showProtectedAccess
+            ? (row: EntitySearchRow) => {
+                if (row.source !== 'protected' || !row.ordinaryAction) return;
+                const unmask = row.ordinaryAction === 'reveal';
+                return {
+                  label: unmask ? copy.unmask : copy.remask,
+                  icon: unmask ? (
+                    <UnlockKeyhole aria-hidden="true" size={16} />
+                  ) : (
+                    <LockKeyhole aria-hidden="true" size={16} />
+                  ),
+                  disabled: picker.pending,
+                  onClick: () => picker.applyRowAction(row),
+                };
+              }
+            : undefined
+        }
         sources={[
           { id: 'local', label: copy.local },
           { id: 'corporate', label: copy.corporate },
@@ -270,41 +276,45 @@ function useChartFieldWorkflow({
         onSelect={picker.accept}
         actions={
           <>
-            <Button
-              type="button"
-              variant="ghost"
-              data-action="access"
-              aria-haspopup={session ? undefined : 'dialog'}
-              disabled={!session && (picker.pending || !picker.policy)}
-              leftIcon={
-                session ? (
-                  <ShieldOff aria-hidden="true" size={18} />
-                ) : (
-                  <ShieldAlert aria-hidden="true" size={18} />
-                )
-              }
-              onClick={session ? picker.end : picker.openPrompt}
-            >
-              {session ? copy.end : copy.start}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={picker.pending || !picker.bulkEligible}
-              leftIcon={<UnlockKeyhole aria-hidden="true" size={18} />}
-              onClick={() => unmaskAll()}
-            >
-              {copy.unmaskAll}
-            </Button>
-            {picker.retryEligible > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={picker.pending}
-                onClick={() => unmaskAll(true)}
-              >
-                {copy.retryUnmask}
-              </Button>
+            {showProtectedAccess && (
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  data-action="access"
+                  aria-haspopup={session ? undefined : 'dialog'}
+                  disabled={!session && (picker.pending || !picker.policy)}
+                  leftIcon={
+                    session ? (
+                      <ShieldOff aria-hidden="true" size={18} />
+                    ) : (
+                      <ShieldAlert aria-hidden="true" size={18} />
+                    )
+                  }
+                  onClick={session ? picker.end : picker.openPrompt}
+                >
+                  {session ? copy.end : copy.start}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={picker.pending || !picker.bulkEligible}
+                  leftIcon={<UnlockKeyhole aria-hidden="true" size={18} />}
+                  onClick={() => unmaskAll()}
+                >
+                  {copy.unmaskAll}
+                </Button>
+                {picker.retryEligible > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={picker.pending}
+                    onClick={() => unmaskAll(true)}
+                  >
+                    {copy.retryUnmask}
+                  </Button>
+                )}
+              </>
             )}
             {selected && (
               <Button
@@ -316,7 +326,7 @@ function useChartFieldWorkflow({
                 {copy.clearChart}
               </Button>
             )}
-            {unconfirmedRows.length > 0 && (
+            {showProtectedAccess && unconfirmedRows.length > 0 && (
               <details className="chart-field__unconfirmed text-sm">
                 <summary>{copy.unconfirmed}</summary>
                 <ul>
@@ -377,7 +387,7 @@ function useChartFieldWorkflow({
             </>
           )}
         </span>
-        {picker.policy === null && (
+        {showProtectedAccess && picker.policy === null && (
           <p
             className="text-muted-foreground text-sm"
             id={id + '-access-policy'}
@@ -385,7 +395,7 @@ function useChartFieldWorkflow({
             {copy.noBreakGlass}
           </p>
         )}
-        {session && (
+        {showProtectedAccess && session && (
           <p
             role="status"
             aria-label={copy.start}
@@ -408,7 +418,7 @@ function useChartFieldWorkflow({
             </span>
           </p>
         )}
-        {detail?.source === 'protected' && (
+        {showProtectedAccess && detail?.source === 'protected' && (
           <SelectedChart
             detail={detail}
             locale={locale}
@@ -436,7 +446,7 @@ function useChartFieldWorkflow({
             }
           />
         )}
-        {picker.accessError && !picker.promptOpen && (
+        {showProtectedAccess && picker.accessError && !picker.promptOpen && (
           <div className="chart-field__error flex flex-wrap items-center gap-3">
             <p role="alert" className="text-destructive text-sm">
               {picker.revealDenied ? copy.revealDenied : copy.rejected}
@@ -451,7 +461,8 @@ function useChartFieldWorkflow({
             </Button>
           </div>
         )}
-        {picker.promptOpen &&
+        {showProtectedAccess &&
+          picker.promptOpen &&
           picker.policy &&
           createPortal(
             <div

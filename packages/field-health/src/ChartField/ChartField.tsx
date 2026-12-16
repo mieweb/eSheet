@@ -11,6 +11,8 @@ export interface ChartReference {
 
 export interface ChartFieldOptions {
   inlineActions?: ReactNode;
+  /** Show protected-directory controls and notices. This does not grant access. */
+  showProtectedAccess?: boolean;
   clients: ChartDirectoryClients;
   locale?: string;
   searchGuide?: string;
@@ -75,6 +77,7 @@ export function ChartField({
       locale={chart.locale ?? 'en'}
       clients={chart.clients}
       inlineActions={chart.inlineActions}
+      showProtectedAccess={chart.showProtectedAccess}
       searchGuide={chart.searchGuide}
       searchExamples={chart.searchExamples}
       selection={{
