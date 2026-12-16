@@ -316,6 +316,9 @@ export function useChartPicker(
   const source = selected?.source;
   const ref = selected?.ref;
   useEffect(() => {
+    if (ref) setDraft('');
+  }, [ref, source]);
+  useEffect(() => {
     if (
       !key ||
       !ref ||

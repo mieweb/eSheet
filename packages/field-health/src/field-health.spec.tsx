@@ -216,6 +216,15 @@ describe('field-health', () => {
       });
       const normalized = normalizeDefinition(definition.pages);
       expect(validateForm(normalized, {})).toHaveLength(1);
+      for (const answer of [
+        'not JSON',
+        '{}',
+        '{"source":"unknown","ref":"p"}',
+      ]) {
+        expect(validateForm(normalized, { patient: { answer } })).toEqual([
+          expect.objectContaining({ fieldId: 'patient', rule: 'required' }),
+        ]);
+      }
       expect(
         validateForm(normalized, {
           patient: {
@@ -378,6 +387,31 @@ describe('field-health', () => {
       expect(screen.getByText('Patient: Chart selected.')).toBeTruthy();
       expect(screen.queryByRole('combobox')).toBeNull();
       expect(chart.clients.corporate.read).not.toHaveBeenCalled();
+    });
+
+    it('does not restore a previous search when a saved chart is reset', async () => {
+      const chart = makeChart();
+      const props = createProps({ id: 'patient', question: 'Patient' }, {});
+      const { rerender } = render(<ChartField {...props} chart={chart} />);
+      fireEvent.change(screen.getByRole('combobox', { name: 'Patient' }), {
+        target: { value: 'sample' },
+      });
+      expect(screen.getByDisplayValue('sample')).toBeTruthy();
+      rerender(
+        <ChartField
+          {...props}
+          response={{
+            answer: JSON.stringify({ source: choice.source, ref: choice.ref }),
+          }}
+          chart={chart}
+        />
+      );
+      await screen.findByDisplayValue(choice.label);
+      rerender(<ChartField {...props} chart={chart} />);
+      expect(screen.getByDisplayValue('')).toBe(
+        screen.getByRole('combobox', { name: 'Patient' })
+      );
+      expect(props.onResponse).not.toHaveBeenCalled();
     });
 
     it('does not mount the picker in the Builder canvas', () => {

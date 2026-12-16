@@ -1660,6 +1660,8 @@ export interface FieldTypeMeta {
   category: FieldCategory;
   /** How this field type stores its answer. */
   answerType: AnswerType;
+  /** Override how required and recommended checks recognize an empty answer. */
+  isAnswerEmpty?: (answer: unknown) => boolean;
   /** Whether the field has selectable options. */
   hasOptions: boolean;
   /** Whether the field uses a matrix (rows + columns). */

@@ -29,8 +29,7 @@ export function parseChartReference(
       value &&
       typeof value === 'object' &&
       'source' in value &&
-      typeof value.source === 'string' &&
-      value.source.trim() &&
+      (value.source === 'corporate' || value.source === 'protected') &&
       'ref' in value &&
       typeof value.ref === 'string' &&
       value.ref.trim()
@@ -101,6 +100,7 @@ export function registerChartFieldType(chart?: ChartFieldOptions): void {
       label: 'ChartField',
       category: 'selection',
       answerType: 'text',
+      isAnswerEmpty: (answer) => !parseChartReference(answer),
       hasOptions: false,
       hasMatrix: false,
       defaultProps: { question: 'Chart' },
