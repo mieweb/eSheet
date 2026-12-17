@@ -499,16 +499,18 @@ export function DocumentListField({
         .filter((row) => showRemoved || !row.removed)
         // Newest on top; missing dates sink and ties keep answer order.
         .sort((a, b) => {
-          if (submissionMetadata) {
-            const aTime = Date.parse(a.submittedAt ?? '');
-            const bTime = Date.parse(b.submittedAt ?? '');
+          const aDate = a.date === '—' ? '' : a.date;
+          const bDate = b.date === '—' ? '' : b.date;
+          if (submissionMetadata || showServiceDate) {
+            const aTime = Date.parse(
+              a.submittedAt || (submissionMetadata ? '' : aDate)
+            );
+            const bTime = Date.parse(
+              b.submittedAt || (submissionMetadata ? '' : bDate)
+            );
             if (Number.isNaN(aTime)) return Number.isNaN(bTime) ? 0 : 1;
             return Number.isNaN(bTime) ? -1 : bTime - aTime;
           }
-          const aDate =
-            (showServiceDate && a.submittedAt) || (a.date === '—' ? '' : a.date);
-          const bDate =
-            (showServiceDate && b.submittedAt) || (b.date === '—' ? '' : b.date);
           return bDate.localeCompare(aDate);
         }),
     [rows, showRemoved, submissionMetadata, showServiceDate]

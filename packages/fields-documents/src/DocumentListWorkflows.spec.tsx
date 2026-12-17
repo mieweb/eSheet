@@ -1323,7 +1323,9 @@ describe('document list workflow panels', () => {
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[0][0].id).toBe(save.mock.calls[1][0].id);
     expect(save.mock.calls[1][0].date).toBe('2025-11-06');
-    expect(save.mock.calls[1][0].submittedAt?.slice(0, 10)).not.toBe('2025-11-06');
+    expect(save.mock.calls[1][0].submittedAt?.slice(0, 10)).not.toBe(
+      '2025-11-06'
+    );
     expect(save.mock.calls[1][1]?.content).toBe(file);
   });
 

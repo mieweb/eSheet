@@ -128,7 +128,9 @@ describe('DocumentListGrid host integration', () => {
     } as unknown as FieldComponentProps;
 
     render(
-      <DocumentListFieldProvider host={{ showServiceDate: (id) => id === 'caseDocuments' }}>
+      <DocumentListFieldProvider
+        host={{ showServiceDate: (id) => id === 'caseDocuments' }}
+      >
         <DocumentListField {...props} />
       </DocumentListFieldProvider>
     );
@@ -141,7 +143,43 @@ describe('DocumentListGrid host integration', () => {
       'Upload Date',
     ]);
     const source = Reflect.get(window, sourceKeys.at(-1)!);
-    expect(source.data).toMatchObject([{ date: row.date, submissionDate: submittedAt }]);
+    expect(source.data).toMatchObject([
+      { date: row.date, submissionDate: submittedAt },
+    ]);
+  });
+
+  it('sorts upload timestamps newest-first across offsets with legacy dates as fallback', async () => {
+    const props = {
+      field: {
+        definition: {
+          id: 'caseDocuments',
+          documents: [
+            { ...row, id: 'missing', date: '—' },
+            { ...row, id: 'older', submittedAt: '2026-08-19T01:00:00+02:00' },
+            { ...row, id: 'legacy', date: '2026-08-19' },
+            { ...row, id: 'newer', submittedAt: '2026-08-19T00:05:06.000Z' },
+            { ...row, id: 'tied', submittedAt: '2026-08-18T19:05:06-05:00' },
+          ],
+        },
+      },
+    } as unknown as FieldComponentProps;
+
+    render(
+      <DocumentListFieldProvider host={{ showServiceDate: () => true }}>
+        <DocumentListField {...props} />
+      </DocumentListFieldProvider>
+    );
+
+    await waitFor(() => {
+      const source = Reflect.get(window, sourceKeys.at(-1)!);
+      expect(source?.data.map(({ id }: { id: string }) => id)).toEqual([
+        'newer',
+        'tied',
+        'legacy',
+        'older',
+        'missing',
+      ]);
+    });
   });
 
   it('keeps linked addenda in the main grid without a form store', async () => {
