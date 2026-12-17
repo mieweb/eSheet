@@ -1181,6 +1181,13 @@ export function DocumentListComposePanel({
   );
 }
 
+function localCalendarDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function DocumentListUploadPanel({
   open,
   onOpenChange,
@@ -1195,7 +1202,7 @@ export function DocumentListUploadPanel({
 }: DocumentListWorkflowPanelProps): React.JSX.Element | null {
   const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [title, setTitle] = useState(initialFile?.name ?? '');
-  const [serviceDate, setServiceDate] = useState(() => today());
+  const [serviceDate, setServiceDate] = useState(localCalendarDate);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -1213,7 +1220,7 @@ export function DocumentListUploadPanel({
     uploadId.current = undefined;
     setFile(null);
     setTitle('');
-    setServiceDate(today());
+    setServiceDate(localCalendarDate());
     resetFormState(setError, setSaving);
   };
 

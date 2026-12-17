@@ -1295,6 +1295,39 @@ describe('document list workflow panels', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('defaults the service date to the local day while recording the upload instant', async () => {
+    const now = new Date(2026, 11, 16, 20);
+    vi.setSystemTime(now);
+    try {
+      const runtime = createRuntime();
+      const onOpenChange = vi.fn();
+      render(
+        <DocumentListUploadPanel
+          open
+          onOpenChange={onOpenChange}
+          runtime={runtime}
+          inputPrefix="local-service-date"
+          showServiceDate
+          initialFile={new File(['data'], 'scan.png', { type: 'image/png' })}
+        />
+      );
+      const picker = screen.getByLabelText<HTMLInputElement>('Service Date');
+      expect(picker.value).toBe('2026-12-16');
+
+      const nextDay = new Date(2026, 11, 17, 20);
+      vi.setSystemTime(nextDay);
+      fireEvent.click(screen.getByRole('button', { name: 'Save document' }));
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+      expect(vi.mocked(runtime.saveDocument).mock.calls[0][0]).toMatchObject({
+        date: '2026-12-16',
+        submittedAt: nextDay.toISOString(),
+      });
+      expect(picker.value).toBe('2026-12-17');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps the upload identity and selected bytes when retrying an uncertain save', async () => {
     const runtime = createRuntime();
     const save = vi.mocked(runtime.saveDocument);

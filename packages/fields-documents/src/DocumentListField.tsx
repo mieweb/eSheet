@@ -576,16 +576,25 @@ export function DocumentListField({
     };
   }, [draftChannel, host?.author?.id, rowIdKey]);
 
+  const columns = columnsOf(definition);
+  const gridColumns = submissionMetadata
+    ? submissionColumns
+    : showServiceDate
+    ? [
+        SERVICE_DATE_COLUMN,
+        UPLOAD_DATE_COLUMN,
+        ...(columns ?? DOCUMENT_LIST_COLUMNS).filter(
+          (column) => column.field !== 'date'
+        ),
+      ]
+    : columns;
+  const presenceField = submissionMetadata
+    ? 'submissionAuthor'
+    : !gridColumns || gridColumns.some(({ field }) => field === 'title')
+    ? 'title'
+    : gridColumns[0]?.field ?? 'title';
   const presenceFormatCell = useMemo(() => {
     if (!draftChannel) return undefined;
-    // Badges ride the title cell; a field whose columns drop `title`
-    // (title-less notes) badges its first column instead.
-    const configured = definition.columns;
-    const presenceField = submissionMetadata
-      ? 'submissionAuthor'
-      : !configured || configured.includes('title')
-      ? 'title'
-      : configured[0] ?? 'title';
     const format: NonNullable<
       Parameters<typeof DocumentListGrid>[0]['formatCell']
     > = (value, row, column) => {
@@ -595,7 +604,7 @@ export function DocumentListField({
       const names = present.map((entry) => entry.user.name).join(', ');
       return (
         <span className="document-list-row-presence">
-          {column.field === 'date'
+          {column.field === 'date' || column.field === 'serviceDate'
             ? formatRegionalDate(String(value ?? ''))
             : String(value ?? '')}
           <span
@@ -616,7 +625,7 @@ export function DocumentListField({
       );
     };
     return format;
-  }, [draftChannel, definition.columns, presenceByRow, submissionMetadata]);
+  }, [draftChannel, presenceByRow, presenceField]);
   const sharedSession = useComposerSession();
   // Standalone fields (no provider) keep a session of their own, so the panel
   // behaves the same either way — it just cannot outlive this field.
@@ -640,16 +649,6 @@ export function DocumentListField({
       ? definition.question
       : 'Documents';
   const noun = definition.noun?.trim() || undefined;
-  const columns = columnsOf(definition);
-  const uploadColumns = showServiceDate
-    ? [
-        SERVICE_DATE_COLUMN,
-        UPLOAD_DATE_COLUMN,
-        ...(columns ?? DOCUMENT_LIST_COLUMNS).filter(
-          (column) => column.field !== 'date'
-        ),
-      ]
-    : columns;
   const columnFields = columns?.map((column) => column.field);
   const formInstanceId = form?.getState().instanceId ?? 'document-list-form';
   const inputPrefix = `${formInstanceId}-${field.definition.id}`;
@@ -1065,7 +1064,7 @@ export function DocumentListField({
       renderActions(addendum, getRowCapabilities(addendum)));
 
   const sharedGridProps = {
-    columns: submissionMetadata ? submissionColumns : uploadColumns,
+    columns: gridColumns,
     submissionMetadata,
     showServiceDate: showServiceDate && !submissionMetadata,
     renderActions,
