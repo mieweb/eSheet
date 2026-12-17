@@ -1308,16 +1308,22 @@ describe('document list workflow panels', () => {
         onOpenChange={vi.fn()}
         runtime={runtime}
         inputPrefix="retry-documents"
+        showServiceDate
       />
     );
     fireEvent.change(screen.getByLabelText('Choose a file'), {
       target: { files: [file] },
     });
+    const serviceDate = screen.getByLabelText('Service Date');
+    expect(serviceDate.getAttribute('type')).toBe('date');
+    fireEvent.change(serviceDate, { target: { value: '2025-11-06' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save document' }));
     await screen.findByText('Response lost');
     fireEvent.click(screen.getByRole('button', { name: 'Save document' }));
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[0][0].id).toBe(save.mock.calls[1][0].id);
+    expect(save.mock.calls[1][0].date).toBe('2025-11-06');
+    expect(save.mock.calls[1][0].submittedAt?.slice(0, 10)).not.toBe('2025-11-06');
     expect(save.mock.calls[1][1]?.content).toBe(file);
   });
 

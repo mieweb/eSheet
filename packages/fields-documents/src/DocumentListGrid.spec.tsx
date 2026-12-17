@@ -115,6 +115,35 @@ describe('DocumentListGrid host integration', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows Service Date before Upload Date for uploaded documents', async () => {
+    const submittedAt = '2026-09-10T18:00:00.000Z';
+    const props = {
+      field: {
+        definition: {
+          id: 'caseDocuments',
+          columns: ['date', 'title'],
+          documents: [{ ...row, submittedAt }],
+        },
+      },
+    } as unknown as FieldComponentProps;
+
+    render(
+      <DocumentListFieldProvider host={{ showServiceDate: (id) => id === 'caseDocuments' }}>
+        <DocumentListField {...props} />
+      </DocumentListFieldProvider>
+    );
+
+    const headers = await screen.findAllByRole('columnheader', {
+      name: /^(Service|Upload) Date$/,
+    });
+    expect(headers.map((header) => header.textContent)).toEqual([
+      'Service Date',
+      'Upload Date',
+    ]);
+    const source = Reflect.get(window, sourceKeys.at(-1)!);
+    expect(source.data).toMatchObject([{ date: row.date, submissionDate: submittedAt }]);
+  });
+
   it('keeps linked addenda in the main grid without a form store', async () => {
     const addendum: DocumentListDocument = {
       ...row,

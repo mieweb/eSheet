@@ -140,6 +140,16 @@ export const SUBMISSION_COLUMNS = [
   },
 ] as const;
 
+export const UPLOAD_DATE_COLUMN = {
+  ...SUBMISSION_COLUMNS[0],
+  header: 'Upload Date',
+} as const;
+
+export const SERVICE_DATE_COLUMN = {
+  ...DOCUMENT_LIST_COLUMNS[0],
+  header: 'Service Date',
+} as const;
+
 export const DOCUMENT_LIST_ACTIONS_COLUMN = {
   field: '_actions',
   header: 'Actions',

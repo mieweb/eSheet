@@ -47,6 +47,8 @@ import {
   DOCUMENT_LIST_ACTIONS_COLUMN,
   DOCUMENT_LIST_COLUMNS,
   SUBMISSION_COLUMNS,
+  SERVICE_DATE_COLUMN,
+  UPLOAD_DATE_COLUMN,
   documentListValueFromRows,
   formatSubmissionTimestamp,
   normalizeDocumentRows,
@@ -479,6 +481,7 @@ export function DocumentListField({
   const [showRemoved, setShowRemoved] = useState(false);
   const submissionMetadata =
     host?.showSubmissionMetadata?.(field.definition.id) === true;
+  const showServiceDate = host?.showServiceDate?.(field.definition.id) === true;
   const alignDetailPreview =
     submissionMetadata || host?.alignDetailPreview?.(field.definition.id);
   const [removing, setRemoving] = useState<DocumentListDocument | null>(null);
@@ -502,11 +505,13 @@ export function DocumentListField({
             if (Number.isNaN(aTime)) return Number.isNaN(bTime) ? 0 : 1;
             return Number.isNaN(bTime) ? -1 : bTime - aTime;
           }
-          const aDate = a.date === '—' ? '' : a.date;
-          const bDate = b.date === '—' ? '' : b.date;
+          const aDate =
+            (showServiceDate && a.submittedAt) || (a.date === '—' ? '' : a.date);
+          const bDate =
+            (showServiceDate && b.submittedAt) || (b.date === '—' ? '' : b.date);
           return bDate.localeCompare(aDate);
         }),
-    [rows, showRemoved, submissionMetadata]
+    [rows, showRemoved, submissionMetadata, showServiceDate]
   );
   const groupAddenda =
     submissionMetadata && runtimeState !== null && !host?.renderDetailRow;
@@ -634,6 +639,15 @@ export function DocumentListField({
       : 'Documents';
   const noun = definition.noun?.trim() || undefined;
   const columns = columnsOf(definition);
+  const uploadColumns = showServiceDate
+    ? [
+        SERVICE_DATE_COLUMN,
+        UPLOAD_DATE_COLUMN,
+        ...(columns ?? DOCUMENT_LIST_COLUMNS).filter(
+          (column) => column.field !== 'date'
+        ),
+      ]
+    : columns;
   const columnFields = columns?.map((column) => column.field);
   const formInstanceId = form?.getState().instanceId ?? 'document-list-form';
   const inputPrefix = `${formInstanceId}-${field.definition.id}`;
@@ -648,6 +662,7 @@ export function DocumentListField({
     defaultInline: definition.inline,
     accept: definition.accept,
     maxFileSize: definition.maxFileSize,
+    showServiceDate,
     author: host?.author,
     renderTemplate: host?.renderTemplate,
   };
@@ -1048,8 +1063,8 @@ export function DocumentListField({
       renderActions(addendum, getRowCapabilities(addendum)));
 
   const sharedGridProps = {
-    columns: submissionMetadata ? submissionColumns : columns,
-    submissionMetadata,
+    columns: submissionMetadata ? submissionColumns : uploadColumns,
+    submissionMetadata: submissionMetadata || showServiceDate,
     renderActions,
     getRowCapabilities,
     formatCell: presenceFormatCell,

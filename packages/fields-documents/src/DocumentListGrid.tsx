@@ -24,6 +24,8 @@ import {
   formatSubmissionTimestamp,
   normalizeDocumentRow,
   SUBMISSION_COLUMNS,
+  SERVICE_DATE_COLUMN,
+  UPLOAD_DATE_COLUMN,
 } from './data.js';
 import type { FieldProvider } from '@esheet/fields';
 import { FormStoreContext } from '@esheet/fields';
@@ -52,6 +54,8 @@ const OptionalDataVisNitroGrid =
 export type DocumentListColumn =
   | (typeof DOCUMENT_LIST_COLUMNS)[number]
   | (typeof SUBMISSION_COLUMNS)[number]
+  | typeof SERVICE_DATE_COLUMN
+  | typeof UPLOAD_DATE_COLUMN
   | typeof DOCUMENT_LIST_ACTIONS_COLUMN;
 
 export interface DocumentListRowCapabilities {
@@ -178,6 +182,8 @@ export type DocumentListFieldHost = Pick<
     document: DocumentListDocument
   ) => string | null | undefined;
   readonly showSubmissionMetadata?: (fieldId: string) => boolean;
+  /** Show an upload service-date picker and separate upload and service dates. */
+  readonly showServiceDate?: (fieldId: string) => boolean;
   /** Align built-in detail previews to the first data column without changing columns or addenda. */
   readonly alignDetailPreview?: (fieldId: string) => boolean;
 };

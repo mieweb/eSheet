@@ -36,6 +36,7 @@ export interface ComposerSessionConfig {
   readonly defaultInline?: boolean;
   readonly accept?: string;
   readonly maxFileSize?: number;
+  readonly showServiceDate?: boolean;
   /** Stamped as `author` onto rows this session saves. */
   readonly author?: DocumentListAuthor;
   /** Renders a doc type's body template (ED.33); host-supplied and lazy. */
@@ -242,6 +243,7 @@ export function ComposerSessionOverlay({
         noun={config.noun}
         accept={config.accept}
         maxFileSize={config.maxFileSize}
+        showServiceDate={config.showServiceDate}
         author={config.author}
         initialFile={session.initialFile}
       />
