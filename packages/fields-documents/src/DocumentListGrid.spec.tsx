@@ -122,7 +122,11 @@ describe('DocumentListGrid host integration', () => {
         definition: {
           id: 'caseDocuments',
           columns: ['date', 'title'],
-          documents: [{ ...row, submittedAt }],
+          documents: [
+            { ...row, submittedAt },
+            { ...row, id: 'legacy', source: 'Upload' },
+            { ...row, id: 'external' },
+          ],
         },
       },
     } as unknown as FieldComponentProps;
@@ -144,7 +148,9 @@ describe('DocumentListGrid host integration', () => {
     ]);
     const source = Reflect.get(window, sourceKeys.at(-1)!);
     expect(source.data).toMatchObject([
-      { date: row.date, submissionDate: submittedAt },
+      { id: row.id, serviceDate: row.date, uploadDate: submittedAt },
+      { id: 'legacy', date: row.date, serviceDate: '—', uploadDate: row.date },
+      { id: 'external', serviceDate: row.date, uploadDate: '' },
     ]);
   });
 

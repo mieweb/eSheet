@@ -142,11 +142,13 @@ export const SUBMISSION_COLUMNS = [
 
 export const UPLOAD_DATE_COLUMN = {
   ...SUBMISSION_COLUMNS[0],
+  field: 'uploadDate',
   header: 'Upload Date',
 } as const;
 
 export const SERVICE_DATE_COLUMN = {
   ...DOCUMENT_LIST_COLUMNS[0],
+  field: 'serviceDate',
   header: 'Service Date',
 } as const;
 
@@ -171,6 +173,15 @@ export const DOCUMENT_LIST_TYPE_INFO = [
 const SUBMISSION_TYPE_INFO = [
   ...DOCUMENT_LIST_TYPE_INFO,
   ...SUBMISSION_COLUMNS.map((column) => ({
+    field: column.field,
+    displayText: column.header,
+    type: 'string',
+  })),
+];
+
+const UPLOAD_TYPE_INFO = [
+  ...DOCUMENT_LIST_TYPE_INFO,
+  ...[SERVICE_DATE_COLUMN, UPLOAD_DATE_COLUMN].map((column) => ({
     field: column.field,
     displayText: column.header,
     type: 'string',
@@ -406,32 +417,45 @@ export function priorRevisionOf(row: DocumentListDocument): DocumentRevision {
 
 export function createLocalSourcePayload(
   rows: readonly DocumentListDocument[],
-  submissionMetadata = false
+  submissionMetadata = false,
+  showServiceDate = false
 ): {
   data: (DocumentListDocument & {
     documentType: string;
     submissionDate?: string;
     submissionTime?: string;
     submissionAuthor?: string;
+    serviceDate?: string;
+    uploadDate?: string;
   })[];
   typeInfo: typeof DOCUMENT_LIST_TYPE_INFO;
 } {
   return {
     // `rev` displays as a column, so absent (a pre-revision row) reads as 0.
-    data: rows.map((row) => ({
-      ...row,
-      rev: row.rev ?? 0,
-      documentType:
-        row.nativeDocTypeLabel?.trim() ||
-        row.nativeDocType?.trim() ||
-        row.docType,
-      ...(submissionMetadata && {
-        submissionDate: row.submittedAt ?? '',
-        submissionTime: row.submittedAt ?? '',
-        submissionAuthor: displayValue(row.recordedAuthor?.name),
-      }),
-    })),
-    typeInfo: submissionMetadata
+    data: rows.map((row) => {
+      // Older uploads stored the upload day in `date`, not a service date.
+      const legacyUpload = row.source === 'Upload' && !row.submittedAt;
+      return {
+        ...row,
+        rev: row.rev ?? 0,
+        documentType:
+          row.nativeDocTypeLabel?.trim() ||
+          row.nativeDocType?.trim() ||
+          row.docType,
+        ...(submissionMetadata && {
+          submissionDate: row.submittedAt ?? '',
+          submissionTime: row.submittedAt ?? '',
+          submissionAuthor: displayValue(row.recordedAuthor?.name),
+        }),
+        ...(showServiceDate && {
+          serviceDate: legacyUpload ? EMPTY_DISPLAY : row.date,
+          uploadDate: legacyUpload ? row.date : row.submittedAt ?? '',
+        }),
+      };
+    }),
+    typeInfo: showServiceDate
+      ? UPLOAD_TYPE_INFO
+      : submissionMetadata
       ? SUBMISSION_TYPE_INFO
       : DOCUMENT_LIST_TYPE_INFO,
   };

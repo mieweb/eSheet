@@ -1066,7 +1066,8 @@ export function DocumentListField({
 
   const sharedGridProps = {
     columns: submissionMetadata ? submissionColumns : uploadColumns,
-    submissionMetadata: submissionMetadata || showServiceDate,
+    submissionMetadata,
+    showServiceDate: showServiceDate && !submissionMetadata,
     renderActions,
     getRowCapabilities,
     formatCell: presenceFormatCell,
