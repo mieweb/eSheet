@@ -877,7 +877,9 @@ pages:
     it('seeds the initial page from initialPageId without firing onPageChange', async () => {
       const onPageChange = vi.fn();
       const committedPages: string[] = [];
-      const container = document.body.appendChild(document.createElement('div'));
+      const container = document.body.appendChild(
+        document.createElement('div')
+      );
       render(
         <React.Profiler
           id="routed-form"

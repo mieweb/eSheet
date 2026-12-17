@@ -71,7 +71,9 @@ export function RendererBody({
     () => form.getState().responses
   );
 
-  const [selectedPageIdx, setCurrentPagesIdx] = React.useState<number | null>(null);
+  const [selectedPageIdx, setCurrentPagesIdx] = React.useState<number | null>(
+    null
+  );
   const hasInputErrors = React.useSyncExternalStore(
     form.subscribe,
     () => hasPendingInputErrors(form),
@@ -80,7 +82,11 @@ export function RendererBody({
 
   const pages = normalized.pages;
   const currentPagesIdx =
-    selectedPageIdx ?? Math.max(0, pages.findIndex((page) => page.id === initialPageId));
+    selectedPageIdx ??
+    Math.max(
+      0,
+      pages.findIndex((page) => page.id === initialPageId)
+    );
   // Seed once the definition is available, before any page is committed.
   if (selectedPageIdx === null && pages.length > 0) {
     setCurrentPagesIdx(currentPagesIdx);
