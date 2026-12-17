@@ -410,7 +410,7 @@ export function priorRevisionOf(row: DocumentListDocument): DocumentRevision {
     rev: row.rev ?? 0,
     action: row.action ?? ((row.rev ?? 0) === 0 ? 'create' : 'edit'),
     ...(row.author ? { author: row.author } : {}),
-    at: row.date,
+    at: (row.source === 'Upload' && row.submittedAt) || row.date,
     ...(row.body != null ? { body: row.body } : {}),
   };
 }
