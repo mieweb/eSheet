@@ -23,7 +23,8 @@
     "./form-publication": {
       "@esheet/source": "./src/form-publication.ts",
       "types": "./dist/form-publication.d.ts",
-      "import": "./dist/form-publication.js"
+      "import": "./dist/form-publication.js",
+      "default": "./dist/form-publication.js"
     },
     ".": {
       "@esheet/source": "./src/index.ts",

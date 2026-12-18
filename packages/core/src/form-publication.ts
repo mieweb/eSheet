@@ -12,6 +12,7 @@ export interface FormPublicationState<Draft, Revision extends FormRevision> {
   history?: FormRevision[];
 }
 
+/** Set IDs are 1 to 128 printable ASCII characters, compared byte for byte. */
 export interface FormPublicationStore<Draft, Revision extends FormRevision> {
   read(
     setId: string,
@@ -23,6 +24,8 @@ export interface FormPublicationStore<Draft, Revision extends FormRevision> {
     baseline: () => Revision,
     mutation?: {
       expectedVersion: number;
+      /** Only the draft may change. The callback and result include only the baseline and current publication. */
+      scope?: 'draft';
       apply: (
         state: FormPublicationState<Draft, Revision>
       ) => void | Promise<void>;
@@ -42,7 +45,7 @@ export interface FormPublicationConnection {
 
 export const FORM_PUBLICATION_MYSQL_DDL = [
   `CREATE TABLE IF NOT EXISTS esheet_form (
-    set_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    set_id VARBINARY(128) NOT NULL,
     form_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     edit_version INT UNSIGNED NOT NULL,
     published_revision INT UNSIGNED NOT NULL,
@@ -51,7 +54,7 @@ export const FORM_PUBLICATION_MYSQL_DDL = [
     PRIMARY KEY (set_id, form_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS esheet_form_revision (
-    set_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    set_id VARBINARY(128) NOT NULL,
     form_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     revision INT UNSIGNED NOT NULL,
     definition_json LONGTEXT NOT NULL,
@@ -80,6 +83,35 @@ export function createFormPublicationStore<
     'SELECT edit_version AS version, published_revision, draft_bundle_json AS draft_source FROM esheet_form WHERE set_id = ? AND form_id = ?';
   const selectRevision =
     'SELECT snapshot_json FROM esheet_form_revision WHERE set_id = ? AND form_id = ?';
+
+  function formKey(setId: string): [string, string] {
+    if (!setId || setId.length > 128 || /[^ -~]/.test(setId))
+      throw new Error('Invalid configuration set ID');
+    return [setId, formId];
+  }
+
+  function selectSnapshots(
+    connection: FormPublicationConnection,
+    key: [string, string],
+    row: Row,
+    selection?: { revision?: number }
+  ) {
+    if (!selection)
+      return connection.query(`${selectRevision} ORDER BY revision`, key);
+    const wanted = [
+      ...new Set([
+        1,
+        Number(row.published_revision),
+        ...(selection.revision ? [selection.revision] : []),
+      ]),
+    ];
+    return connection.query(
+      `${selectRevision} AND revision IN (${wanted
+        .map(() => '?')
+        .join(', ')}) ORDER BY revision`,
+      [...key, ...wanted]
+    );
+  }
 
   function stateFor(
     row: Row,
@@ -134,22 +166,15 @@ export function createFormPublicationStore<
 
   const store: FormPublicationStore<Draft, Revision> = {
     async read(setId, baseline, selection = {}) {
+      const key = formKey(setId);
       const state = await inTransaction(async (connection) => {
-        const key = [setId, formId];
         const [row] = await connection.query(selectState, key);
         if (!row) return null;
-        const wanted = [
-          ...new Set([
-            1,
-            Number(row.published_revision),
-            ...(selection.revision ? [selection.revision] : []),
-          ]),
-        ];
-        const snapshots = await connection.query(
-          `${selectRevision} AND revision IN (${wanted
-            .map(() => '?')
-            .join(', ')}) ORDER BY revision`,
-          [...key, ...wanted]
+        const snapshots = await selectSnapshots(
+          connection,
+          key,
+          row,
+          selection
         );
         const state = stateFor(row, snapshots);
         if (selection.history) {
@@ -172,9 +197,9 @@ export function createFormPublicationStore<
       await store.transact(setId, baseline);
       return store.read(setId, baseline, selection);
     },
-    transact(setId, baseline, mutation) {
+    async transact(setId, baseline, mutation) {
+      const key = formKey(setId);
       return inTransaction(async (connection) => {
-        const key = [setId, formId];
         await connection.query(
           `INSERT INTO esheet_form (set_id, form_id, edit_version, published_revision)
            VALUES (?, ?, 1, 1) ON DUPLICATE KEY UPDATE set_id = set_id`,
@@ -183,9 +208,14 @@ export function createFormPublicationStore<
         const [row] = await connection.query(`${selectState} FOR UPDATE`, key);
         if (!row)
           throw new Error('Form publication state initialization failed');
-        const snapshots = await connection.query(
-          `${selectRevision} ORDER BY revision`,
-          key
+        if (mutation && Number(row.version) !== mutation.expectedVersion)
+          throw codec.staleEdit();
+        const draftOnly = mutation?.scope === 'draft';
+        const snapshots = await selectSnapshots(
+          connection,
+          key,
+          row,
+          draftOnly ? {} : undefined
         );
         const state = stateFor(row, snapshots);
         if (!state.revisions.length) {
@@ -196,12 +226,27 @@ export function createFormPublicationStore<
           state.revisions.push(first);
         }
         if (mutation) {
-          if (state.version !== mutation.expectedVersion)
-            throw codec.staleEdit();
-          const previousCount = state.revisions.length;
+          const previousPublication = state.publishedRevision;
+          const previousSnapshots = state.revisions.map((revision) =>
+            JSON.stringify(revision)
+          );
           await mutation.apply(state);
+          if (
+            state.revisions.length < previousSnapshots.length ||
+            previousSnapshots.some(
+              (snapshot, index) =>
+                snapshot !== JSON.stringify(state.revisions[index])
+            )
+          )
+            throw new Error('Form publication revisions are append-only');
+          const appended = state.revisions.slice(previousSnapshots.length);
+          if (
+            draftOnly &&
+            (appended.length || state.publishedRevision !== previousPublication)
+          )
+            throw new Error('Draft edits cannot change publications');
           state.version = mutation.expectedVersion + 1;
-          for (const revision of state.revisions.slice(previousCount)) {
+          for (const revision of appended) {
             await insertRevision(connection, setId, revision);
           }
           await connection.query(

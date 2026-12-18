@@ -69,6 +69,20 @@ answers from subsequent calculations; definition-derived defaults remain
 eligible for calculation. Builder Code view edits preserve the current
 response map.
 
+### Form publication storage
+
+The `@esheet/core/form-publication` subpath provides a MySQL-backed store for
+drafts and append-only publication snapshots. Hosts supply a connection,
+serialization, validation, and authorization. Initialize new tables with
+`FORM_PUBLICATION_MYSQL_DDL`. If you already created the tables from the preview
+DDL, migrate `set_id` to `VARBINARY(128)` in both tables before using this version;
+`CREATE TABLE IF NOT EXISTS` does not update existing columns.
+
+Set IDs are 1 to 128 printable ASCII characters and compare byte for byte.
+Pass `scope: 'draft'` on a transaction mutation that only changes the draft.
+The callback and result then include only the baseline and current publication
+snapshots. Omit `scope` for publish or rollback operations that need full history.
+
 ### Selectors
 
 ```ts
