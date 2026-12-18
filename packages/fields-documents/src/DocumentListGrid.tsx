@@ -24,6 +24,8 @@ import {
   formatSubmissionTimestamp,
   normalizeDocumentRow,
   SUBMISSION_COLUMNS,
+  SERVICE_DATE_COLUMN,
+  UPLOAD_DATE_COLUMN,
 } from './data.js';
 import type { FieldProvider } from '@esheet/fields';
 import { FormStoreContext } from '@esheet/fields';
@@ -52,6 +54,8 @@ const OptionalDataVisNitroGrid =
 export type DocumentListColumn =
   | (typeof DOCUMENT_LIST_COLUMNS)[number]
   | (typeof SUBMISSION_COLUMNS)[number]
+  | typeof SERVICE_DATE_COLUMN
+  | typeof UPLOAD_DATE_COLUMN
   | typeof DOCUMENT_LIST_ACTIONS_COLUMN;
 
 export interface DocumentListRowCapabilities {
@@ -109,6 +113,7 @@ export interface DocumentListGridProps extends DocumentListToolbarProps {
   ) => DocumentListRowCapabilities;
   formatCell?: DataVisGridProps['formatCell'];
   submissionMetadata?: boolean;
+  showServiceDate?: boolean;
   onRowClick?: (row: DocumentListDocument, event: MouseEvent) => void;
   onRowDoubleClick?: (row: DocumentListDocument, event: MouseEvent) => void;
   renderDetailRow?: (row: DocumentListDocument) => ReactNode;
@@ -178,6 +183,8 @@ export type DocumentListFieldHost = Pick<
     document: DocumentListDocument
   ) => string | null | undefined;
   readonly showSubmissionMetadata?: (fieldId: string) => boolean;
+  /** Show an upload service-date picker and separate upload and service dates. */
+  readonly showServiceDate?: (fieldId: string) => boolean;
   /** Align built-in detail previews to the first data column without changing columns or addenda. */
   readonly alignDetailPreview?: (fieldId: string) => boolean;
 };
@@ -384,6 +391,7 @@ export function DocumentListGrid({
   getRowCapabilities,
   formatCell,
   submissionMetadata,
+  showServiceDate,
   onRowClick,
   onRowDoubleClick,
   renderDetailRow,
@@ -396,8 +404,8 @@ export function DocumentListGrid({
   style,
 }: DocumentListGridProps): React.JSX.Element {
   const payload = useMemo(
-    () => createLocalSourcePayload(rows, submissionMetadata),
-    [rows, submissionMetadata]
+    () => createLocalSourcePayload(rows, submissionMetadata, showServiceDate),
+    [rows, submissionMetadata, showServiceDate]
   );
   const { view } = useDocumentListView(payload);
   const gridColumns = useMemo(() => {
@@ -436,14 +444,18 @@ export function DocumentListGrid({
       // datavis renders exactly what formatCell returns — undefined is a
       // blank cell, not a fallback — so plain cells return their value.
       const text = value == null ? '' : String(value);
+      const dateOnly =
+        column.field === 'serviceDate' ||
+        (column.field === 'uploadDate' && /^\d{4}-\d{2}-\d{2}$/.test(text));
       if (
         column.field === 'submissionDate' ||
-        column.field === 'submissionTime'
+        column.field === 'submissionTime' ||
+        (column.field === 'uploadDate' && !dateOnly)
       ) {
         const label = formatSubmissionTimestamp(
           text,
           regionalDateLocale(),
-          column.field === 'submissionDate' ? 'date' : 'time'
+          column.field === 'submissionTime' ? 'time' : 'date'
         );
         return label ? (
           <time dateTime={text} className="document-list-grid__nowrap">
@@ -454,7 +466,7 @@ export function DocumentListGrid({
         );
       }
       // An ISO date must never break on its hyphens.
-      return column.field === 'date' ? (
+      return dateOnly || column.field === 'date' ? (
         <span className="document-list-grid__nowrap">
           {formatRegionalDate(text)}
         </span>

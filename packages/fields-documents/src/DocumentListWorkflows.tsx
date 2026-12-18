@@ -44,6 +44,7 @@ import {
   DOCUMENT_LIST_MARKDOWN_TYPE,
   DOCUMENT_LIST_MDY_TYPE,
   priorRevisionOf,
+  SERVICE_DATE_COLUMN,
   today,
 } from './data.js';
 import {
@@ -200,6 +201,7 @@ export interface DocumentListWorkflowPanelProps {
   readonly maxFileSize?: number;
   /** A file dropped on the list arrives pre-selected. */
   readonly initialFile?: File;
+  readonly showServiceDate?: boolean;
   /** Stamped as `author` onto rows this panel saves; absent = unattributed. */
   readonly author?: DocumentListAuthor;
   /** Renders a doc type's body template (ED.33); host-supplied and lazy. */
@@ -1179,6 +1181,13 @@ export function DocumentListComposePanel({
   );
 }
 
+function localCalendarDate(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 export function DocumentListUploadPanel({
   open,
   onOpenChange,
@@ -1189,9 +1198,11 @@ export function DocumentListUploadPanel({
   maxFileSize,
   author,
   initialFile,
+  showServiceDate,
 }: DocumentListWorkflowPanelProps): React.JSX.Element | null {
   const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [title, setTitle] = useState(initialFile?.name ?? '');
+  const [serviceDate, setServiceDate] = useState(localCalendarDate);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [dragActive, setDragActive] = useState(false);
@@ -1209,6 +1220,7 @@ export function DocumentListUploadPanel({
     uploadId.current = undefined;
     setFile(null);
     setTitle('');
+    setServiceDate(localCalendarDate());
     resetFormState(setError, setSaving);
   };
 
@@ -1242,6 +1254,10 @@ export function DocumentListUploadPanel({
       setError('Choose a file and enter a title.');
       return;
     }
+    if (showServiceDate && !/^\d{4}-\d{2}-\d{2}$/.test(serviceDate)) {
+      setError('Enter a valid service date.');
+      return;
+    }
     if (!fileMatchesAccept(file, accept)) {
       setError(`File type not accepted: ${file.name}`);
       return;
@@ -1260,7 +1276,8 @@ export function DocumentListUploadPanel({
     };
     const document: DocumentListDocument = {
       id,
-      date: today(),
+      date: showServiceDate ? serviceDate : today(),
+      ...(showServiceDate ? { submittedAt: new Date().toISOString() } : {}),
       title: trimmedTitle,
       subject: 'Uploaded document',
       docType: metadata.contentType,
@@ -1340,6 +1357,17 @@ export function DocumentListUploadPanel({
             required
           />
           {category.field}
+          {showServiceDate && (
+            <Input
+              id={inputId(inputPrefix, 'service-date')}
+              label={SERVICE_DATE_COLUMN.header}
+              type="date"
+              value={serviceDate}
+              onChange={(event) => setServiceDate(event.target.value)}
+              disabled={saving}
+              required
+            />
+          )}
           {file && !saving && !error && runtime.saveCategory && (
             <p className="document-list-workflow__hint" role="status">
               {runtime.saveCategory.pending}

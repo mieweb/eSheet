@@ -71,7 +71,9 @@ export function RendererBody({
     () => form.getState().responses
   );
 
-  const [currentPagesIdx, setCurrentPagesIdx] = React.useState(0);
+  const [selectedPageIdx, setCurrentPagesIdx] = React.useState<number | null>(
+    null
+  );
   const hasInputErrors = React.useSyncExternalStore(
     form.subscribe,
     () => hasPendingInputErrors(form),
@@ -79,6 +81,16 @@ export function RendererBody({
   );
 
   const pages = normalized.pages;
+  const currentPagesIdx =
+    selectedPageIdx ??
+    Math.max(
+      0,
+      pages.findIndex((page) => page.id === initialPageId)
+    );
+  // Seed once the definition is available, before any page is committed.
+  if (selectedPageIdx === null && pages.length > 0) {
+    setCurrentPagesIdx(currentPagesIdx);
+  }
 
   // Fresh references for the registered accessors, which outlive renders.
   const pagesRef = React.useRef(pages);
@@ -96,17 +108,6 @@ export function RendererBody({
     },
     [form]
   );
-
-  // The definition loads after mount, so the seed waits for pages to exist —
-  // once. Unknown id stays on the first page; no onPageChange either way.
-  const seededRef = React.useRef(false);
-  React.useEffect(() => {
-    if (seededRef.current || pages.length === 0) return;
-    seededRef.current = true;
-    if (!initialPageId) return;
-    const index = pages.findIndex((page) => page.id === initialPageId);
-    if (index > 0) setCurrentPagesIdx(index);
-  }, [pages, initialPageId]);
 
   React.useEffect(() => {
     if (pages.length > 0 && currentPagesIdx >= pages.length) {

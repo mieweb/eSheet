@@ -115,6 +115,79 @@ describe('DocumentListGrid host integration', () => {
     vi.unstubAllGlobals();
   });
 
+  it('shows Service Date before Upload Date for uploaded documents', async () => {
+    const submittedAt = '2026-09-10T18:00:00.000Z';
+    const props = {
+      field: {
+        definition: {
+          id: 'caseDocuments',
+          columns: ['date', 'title'],
+          documents: [
+            { ...row, submittedAt },
+            { ...row, id: 'legacy', source: 'Upload' },
+            { ...row, id: 'external' },
+          ],
+        },
+      },
+    } as unknown as FieldComponentProps;
+
+    render(
+      <DocumentListFieldProvider
+        host={{ showServiceDate: (id) => id === 'caseDocuments' }}
+      >
+        <DocumentListField {...props} />
+      </DocumentListFieldProvider>
+    );
+
+    const headers = await screen.findAllByRole('columnheader', {
+      name: /^(Service|Upload) Date$/,
+    });
+    expect(headers.map((header) => header.textContent)).toEqual([
+      'Service Date',
+      'Upload Date',
+    ]);
+    const source = Reflect.get(window, sourceKeys.at(-1)!);
+    expect(source.data).toMatchObject([
+      { id: row.id, serviceDate: row.date, uploadDate: submittedAt },
+      { id: 'legacy', date: row.date, serviceDate: '—', uploadDate: row.date },
+      { id: 'external', serviceDate: row.date, uploadDate: '' },
+    ]);
+  });
+
+  it('sorts upload timestamps newest-first across offsets with legacy dates as fallback', async () => {
+    const props = {
+      field: {
+        definition: {
+          id: 'caseDocuments',
+          documents: [
+            { ...row, id: 'missing', date: '—' },
+            { ...row, id: 'older', submittedAt: '2026-08-19T01:00:00+02:00' },
+            { ...row, id: 'legacy', date: '2026-08-19' },
+            { ...row, id: 'newer', submittedAt: '2026-08-19T00:05:06.000Z' },
+            { ...row, id: 'tied', submittedAt: '2026-08-18T19:05:06-05:00' },
+          ],
+        },
+      },
+    } as unknown as FieldComponentProps;
+
+    render(
+      <DocumentListFieldProvider host={{ showServiceDate: () => true }}>
+        <DocumentListField {...props} />
+      </DocumentListFieldProvider>
+    );
+
+    await waitFor(() => {
+      const source = Reflect.get(window, sourceKeys.at(-1)!);
+      expect(source?.data.map(({ id }: { id: string }) => id)).toEqual([
+        'newer',
+        'tied',
+        'legacy',
+        'older',
+        'missing',
+      ]);
+    });
+  });
+
   it('keeps linked addenda in the main grid without a form store', async () => {
     const addendum: DocumentListDocument = {
       ...row,
@@ -539,59 +612,65 @@ describe('DocumentListGrid host integration', () => {
     expect(await detail.findByText('Addendum body')).toBeTruthy();
   });
 
-  it('keeps title-less presence badges regional without mutating document dates', async () => {
-    const languages = vi
-      .spyOn(navigator, 'languages', 'get')
-      .mockReturnValue(['en-GB']);
-    try {
-      const formStore = createFormStore();
-      const props = {
-        field: {
-          definition: {
-            id: 'notes',
-            question: 'Notes',
-            columns: ['date', 'subject'],
-            documents: [row],
+  it.each(['date', 'serviceDate'])(
+    'keeps title-less presence badges on the displayed %s column',
+    async (dateField) => {
+      const languages = vi
+        .spyOn(navigator, 'languages', 'get')
+        .mockReturnValue(['en-GB']);
+      try {
+        const formStore = createFormStore();
+        const props = {
+          field: {
+            definition: {
+              id: 'notes',
+              question: 'Notes',
+              columns: ['date', 'subject'],
+              documents: [row],
+            },
           },
-        },
-        form: formStore,
-      } as unknown as FieldComponentProps;
-      render(
-        <FormStoreContext.Provider value={formStore}>
-          <DocumentListFieldProvider
-            host={{
-              capabilities: permissiveDocumentListCapabilities,
-              draftChannel: {
-                open: vi.fn(),
-                presenceOf: (_id, listener) => {
-                  listener([{ user: { id: 'other', name: 'Other author' } }]);
-                  return () => {};
+          form: formStore,
+        } as unknown as FieldComponentProps;
+        render(
+          <FormStoreContext.Provider value={formStore}>
+            <DocumentListFieldProvider
+              host={{
+                capabilities: permissiveDocumentListCapabilities,
+                showServiceDate: () => dateField === 'serviceDate',
+                draftChannel: {
+                  open: vi.fn(),
+                  presenceOf: (_id, listener) => {
+                    listener([{ user: { id: 'other', name: 'Other author' } }]);
+                    return () => {};
+                  },
                 },
-              },
-            }}
-          >
-            <DocumentListField {...props} />
-          </DocumentListFieldProvider>
-        </FormStoreContext.Provider>
-      );
-      await waitFor(() => expect(captured.props).not.toBeNull());
-      const grid = captured.props as {
-        formatCell: (
-          value: unknown,
-          data: Record<string, unknown>,
-          column: { field: string }
-        ) => ReactNode;
-      };
-      render(<>{grid.formatCell(row.date, tableData, { field: 'date' })}</>);
-      expect(screen.getByText('18/08/2026')).toBeTruthy();
-      expect(
-        screen.getByRole('img', { name: 'Draft in progress — Other author' })
-      ).toBeTruthy();
-      expect(row.date).toBe('2026-08-18');
-    } finally {
-      languages.mockRestore();
+              }}
+            >
+              <DocumentListField {...props} />
+            </DocumentListFieldProvider>
+          </FormStoreContext.Provider>
+        );
+        await waitFor(() => expect(captured.props).not.toBeNull());
+        const grid = captured.props as {
+          formatCell: (
+            value: unknown,
+            data: Record<string, unknown>,
+            column: { field: string }
+          ) => ReactNode;
+        };
+        render(
+          <>{grid.formatCell(row.date, tableData, { field: dateField })}</>
+        );
+        expect(screen.getByText('18/08/2026')).toBeTruthy();
+        expect(
+          screen.getByRole('img', { name: 'Draft in progress — Other author' })
+        ).toBeTruthy();
+        expect(row.date).toBe('2026-08-18');
+      } finally {
+        languages.mockRestore();
+      }
     }
-  });
+  );
 
   it('preserves host-provided date cell formatting', async () => {
     const formatCell = vi.fn(() => 'Host date');

@@ -2,6 +2,7 @@ import {
   createLocalSourcePayload,
   normalizeDocumentRows,
   parseDocumentListAnswer,
+  priorRevisionOf,
 } from './data.js';
 
 describe('document list data', () => {
@@ -92,6 +93,22 @@ describe('document list data', () => {
       { id: 'doc-3', title: 'Note', author: { id: 'u-1' } },
     ]);
     expect(broken.author).toBeUndefined();
+  });
+
+  it('uses the upload timestamp rather than the service date in revision history', () => {
+    const date = '2026-08-18';
+    const submittedAt = '2026-09-10T18:00:00.000Z';
+    const rows = normalizeDocumentRows([
+      { id: 'modern', source: 'Upload', date, submittedAt },
+      { id: 'legacy', source: 'Upload', date },
+      { id: 'note', source: 'Compose', date, submittedAt },
+    ]);
+
+    expect(rows.map((row) => priorRevisionOf(row).at)).toEqual([
+      submittedAt,
+      date,
+      date,
+    ]);
   });
 
   it('round-trips rev, removed and history; malformed provenance drops silently', () => {

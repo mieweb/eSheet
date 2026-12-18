@@ -876,13 +876,28 @@ pages:
 
     it('seeds the initial page from initialPageId without firing onPageChange', async () => {
       const onPageChange = vi.fn();
-      const { container } = render(
-        <EsheetRenderer
-          formDataInput={routedForm}
-          topNavigation
-          initialPageId="documents"
-          onPageChange={onPageChange}
-        />
+      const committedPages: string[] = [];
+      const container = document.body.appendChild(
+        document.createElement('div')
+      );
+      render(
+        <React.Profiler
+          id="routed-form"
+          onRender={() => {
+            const title = container.querySelector(
+              '[aria-current="page"]'
+            )?.textContent;
+            if (title) committedPages.push(title);
+          }}
+        >
+          <EsheetRenderer
+            formDataInput={routedForm}
+            topNavigation
+            initialPageId="documents"
+            onPageChange={onPageChange}
+          />
+        </React.Profiler>,
+        { container }
       );
 
       await waitFor(() =>
@@ -890,6 +905,8 @@ pages:
           container.querySelector('[data-field-id="third-field"]')
         ).not.toBeNull()
       );
+      expect(committedPages[0]).toBe('Documents');
+      expect(committedPages).not.toContain('Case');
       expect(onPageChange).not.toHaveBeenCalled();
     });
 
