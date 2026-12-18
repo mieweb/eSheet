@@ -262,6 +262,31 @@ describe('form publication store', () => {
     expect(await store.read('set', baseline)).toEqual(before);
   });
 
+  it('retains revision metadata when default JSON serialization omits it', async () => {
+    class Baseline implements Revision {
+      revision = 1;
+      definition = snapshot(1).definition;
+      get createdBy() {
+        return 'original author';
+      }
+      get createdAt() {
+        return snapshot(1).createdAt;
+      }
+      toJSON() {
+        return { definition: this.definition };
+      }
+    }
+
+    const { store } = fixture();
+    const baseline = () => new Baseline();
+    const state = await store.read('set', baseline, { history: true });
+    const { revision, createdBy, createdAt, definition } = baseline();
+    expect(state.history).toEqual([{ revision, createdBy, createdAt }]);
+    expect(state.revisions).toEqual([
+      { revision, createdBy, createdAt, definition },
+    ]);
+  });
+
   it('round-trips custom JSON encodings and detects mutations to encoded history', async () => {
     type Entries = Map<string, number>;
     type CustomRevision = FormRevision & { entries: Entries };

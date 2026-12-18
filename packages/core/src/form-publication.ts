@@ -100,13 +100,18 @@ export function createFormPublicationStore<
   }
 
   function serializeRevision(revision: Revision): string {
-    if (!codec.encodeRevision) return JSON.stringify(revision);
     const { revision: number, createdBy, createdAt } = revision;
-    return JSON.stringify({
-      ...codec.encodeRevision(revision),
-      revision: number,
-      createdBy,
-      createdAt,
+    const encoded = codec.encodeRevision
+      ? codec.encodeRevision(revision)
+      : revision;
+    let root = true;
+    return JSON.stringify(encoded, (_key, value: unknown) => {
+      if (!root) return value;
+      // The first replacer call sees the root after any toJSON method runs.
+      root = false;
+      if (!value || typeof value !== 'object' || Array.isArray(value))
+        throw new Error('Form revision must serialize to a JSON object');
+      return { ...value, revision: number, createdBy, createdAt };
     });
   }
 
