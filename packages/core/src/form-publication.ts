@@ -46,7 +46,7 @@ export interface FormPublicationConnection {
 export const FORM_PUBLICATION_MYSQL_DDL = [
   `CREATE TABLE IF NOT EXISTS esheet_form (
     set_id VARBINARY(128) NOT NULL,
-    form_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    form_id VARBINARY(512) NOT NULL,
     edit_version INT UNSIGNED NOT NULL,
     published_revision INT UNSIGNED NOT NULL,
     draft_json LONGTEXT NULL,
@@ -55,7 +55,7 @@ export const FORM_PUBLICATION_MYSQL_DDL = [
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS esheet_form_revision (
     set_id VARBINARY(128) NOT NULL,
-    form_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    form_id VARBINARY(512) NOT NULL,
     revision INT UNSIGNED NOT NULL,
     definition_json LONGTEXT NOT NULL,
     snapshot_json LONGTEXT NOT NULL,
@@ -72,17 +72,39 @@ export function createFormPublicationStore<
   codec: {
     decodeDraft: (value: string) => Draft;
     decodeRevision: (value: string) => Revision;
+    encodeDraft?: (draft: Draft) => unknown;
+    encodeRevision?: (revision: Revision) => Record<string, unknown>;
     draftDefinition: (draft: Draft) => string;
     revisionDefinition: (revision: Revision) => string;
     staleEdit: () => Error;
   }
 ): FormPublicationStore<Draft, Revision> {
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(formId))
+  if (!formId || [...formId].length > 128 || /\p{Surrogate}/u.test(formId))
     throw new Error('Invalid form ID');
   const selectState =
     'SELECT edit_version AS version, published_revision, draft_bundle_json AS draft_source FROM esheet_form WHERE set_id = ? AND form_id = ?';
   const selectRevision =
     'SELECT snapshot_json FROM esheet_form_revision WHERE set_id = ? AND form_id = ?';
+
+  function serializeDraft(draft: Draft): string {
+    const json = JSON.stringify(
+      codec.encodeDraft ? codec.encodeDraft(draft) : draft
+    );
+    if (json === undefined)
+      throw new Error('Form draft must serialize to JSON');
+    return json;
+  }
+
+  function serializeRevision(revision: Revision): string {
+    if (!codec.encodeRevision) return JSON.stringify(revision);
+    const { revision: number, createdBy, createdAt } = revision;
+    return JSON.stringify({
+      ...codec.encodeRevision(revision),
+      revision: number,
+      createdBy,
+      createdAt,
+    });
+  }
 
   function formKey(setId: string): [string, string] {
     if (!setId || setId.length > 128 || /[^ -~]/.test(setId))
@@ -140,7 +162,11 @@ export function createFormPublicationStore<
       await connection.commit();
       return result;
     } catch (error) {
-      await connection.rollback();
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error('Form publication rollback failed', rollbackError);
+      }
       throw error;
     } finally {
       connection.release();
@@ -159,7 +185,7 @@ export function createFormPublicationStore<
         formId,
         revision.revision,
         codec.revisionDefinition(revision),
-        JSON.stringify(revision),
+        serializeRevision(revision),
       ]
     );
   }
@@ -168,7 +194,10 @@ export function createFormPublicationStore<
     async read(setId, baseline, selection = {}) {
       const key = formKey(setId);
       const state = await inTransaction(async (connection) => {
-        const [row] = await connection.query(selectState, key);
+        const [row] = await connection.query(
+          `${selectState} LOCK IN SHARE MODE`,
+          key
+        );
         if (!row) return null;
         const snapshots = await selectSnapshots(
           connection,
@@ -227,15 +256,17 @@ export function createFormPublicationStore<
         }
         if (mutation) {
           const previousPublication = state.publishedRevision;
-          const previousSnapshots = state.revisions.map((revision) =>
-            JSON.stringify(revision)
+          const previousSnapshots = state.revisions.map(
+            (revision) =>
+              [revision.revision, serializeRevision(revision)] as const
           );
           await mutation.apply(state);
           if (
             state.revisions.length < previousSnapshots.length ||
             previousSnapshots.some(
-              (snapshot, index) =>
-                snapshot !== JSON.stringify(state.revisions[index])
+              ([number, snapshot], index) =>
+                state.revisions[index]?.revision !== number ||
+                snapshot !== serializeRevision(state.revisions[index])
             )
           )
             throw new Error('Form publication revisions are append-only');
@@ -245,6 +276,24 @@ export function createFormPublicationStore<
             (appended.length || state.publishedRevision !== previousPublication)
           )
             throw new Error('Draft edits cannot change publications');
+          if (
+            !state.revisions.some(
+              ({ revision }) => revision === state.publishedRevision
+            )
+          )
+            throw new Error('Published revision must exist in form history');
+          let lastRevision = previousSnapshots[previousSnapshots.length - 1][0];
+          for (const { revision } of appended) {
+            if (
+              !Number.isInteger(revision) ||
+              revision <= lastRevision ||
+              revision > 0xffffffff
+            )
+              throw new Error(
+                'New form revisions must be increasing unsigned integers'
+              );
+            lastRevision = revision;
+          }
           state.version = mutation.expectedVersion + 1;
           for (const revision of appended) {
             await insertRevision(connection, setId, revision);
@@ -255,7 +304,7 @@ export function createFormPublicationStore<
               state.version,
               state.publishedRevision,
               state.draft === null ? null : codec.draftDefinition(state.draft),
-              state.draft === null ? null : JSON.stringify(state.draft),
+              state.draft === null ? null : serializeDraft(state.draft),
               ...key,
             ]
           );

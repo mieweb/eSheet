@@ -147,7 +147,13 @@ describe('form publication store', () => {
     expect((await store.read('Set', baseline)).publishedRevision).toBe(2);
     expect(await store.read('Set ', baseline)).toEqual(initial);
     expect(await store.read('set', baseline)).toEqual(initial);
-    expect(await storeFor('other').read('Set', baseline)).toEqual(initial);
+    const dotted = storeFor('intake.v1');
+    await dotted.transact('Set', baseline, {
+      expectedVersion: 1,
+      apply: publish(3),
+    });
+    expect(await storeFor('intáke.v1').read('Set', baseline)).toEqual(initial);
+    expect((await dotted.read('Set', baseline)).publishedRevision).toBe(3);
   });
 
   it('rejects invalid keys for reads and edits before opening a transaction', async () => {
@@ -164,13 +170,14 @@ describe('form publication store', () => {
   });
 
   it('loads only the requested snapshots and can return metadata for all revisions', async () => {
-    const { baseline, decodeRevision, store } = fixture();
+    const { baseline, connection, decodeRevision, store } = fixture();
     for (const n of [2, 3, 4])
       await store.transact('set', baseline, {
         expectedVersion: n - 1,
         apply: publish(n),
       });
     decodeRevision.mockClear();
+    connection.query.mockClear();
 
     const state = await store.read('set', baseline, {
       revision: 2,
@@ -178,6 +185,7 @@ describe('form publication store', () => {
     });
 
     expect(state.revisions).toEqual([snapshot(1), snapshot(2), snapshot(4)]);
+    expect(connection.query.mock.calls[0][0]).toMatch(/LOCK IN SHARE MODE$/);
     expect(decodeRevision).toHaveBeenCalledTimes(3);
     expect(state.history).toEqual(
       [1, 2, 3, 4].map((n) => {
@@ -185,6 +193,106 @@ describe('form publication store', () => {
         return { revision, createdBy, createdAt };
       })
     );
+  });
+
+  it('preserves the original error and reports a rollback failure', async () => {
+    const { baseline, connection, stale, store } = fixture();
+    const rollbackError = new Error('Connection lost');
+    connection.rollback.mockRejectedValueOnce(rollbackError);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      await expect(
+        store.transact('set', baseline, { expectedVersion: 0, apply: vi.fn() })
+      ).rejects.toBe(stale);
+      expect(log).toHaveBeenCalledWith(
+        'Form publication rollback failed',
+        rollbackError
+      );
+      expect(connection.release).toHaveBeenCalledOnce();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('rejects invalid publication pointers and revision order before inserting snapshots', async () => {
+    const { baseline, connection, store } = fixture();
+    const before = await store.transact('set', baseline);
+    connection.query.mockClear();
+    await expect(
+      store.transact('set', baseline, {
+        expectedVersion: 1,
+        apply(state) {
+          publish(2)(state);
+          state.publishedRevision = 3;
+        },
+      })
+    ).rejects.toThrow('Published revision must exist in form history');
+    await expect(
+      store.transact('set', baseline, {
+        expectedVersion: 1,
+        apply(state) {
+          publish(3)(state);
+          publish(2)(state);
+        },
+      })
+    ).rejects.toThrow(
+      'New form revisions must be increasing unsigned integers'
+    );
+    expect(connection.query.mock.calls.map(([sql]) => sql)).not.toContainEqual(
+      expect.stringContaining('INSERT INTO esheet_form_revision')
+    );
+    expect(await store.read('set', baseline)).toEqual(before);
+  });
+
+  it('round-trips custom JSON encodings and detects mutations to encoded history', async () => {
+    type Entries = Map<string, number>;
+    type CustomRevision = FormRevision & { entries: Entries };
+    const { connection, stale } = fixture();
+    const store = createFormPublicationStore<Entries, CustomRevision>(
+      async () => connection,
+      'custom',
+      {
+        encodeDraft: (draft) => [...draft],
+        decodeDraft: (json) => new Map(JSON.parse(json)),
+        encodeRevision: ({ entries }) => ({ entries: [...entries] }),
+        decodeRevision: (json) => {
+          const { entries, ...metadata } = JSON.parse(json);
+          return { ...metadata, entries: new Map(entries) };
+        },
+        draftDefinition: () => '{}',
+        revisionDefinition: () => '{}',
+        staleEdit: () => stale,
+      }
+    );
+    const baseline = () => ({
+      ...snapshot(1),
+      entries: new Map([['item', 1]]),
+    });
+    const draft = new Map([['item', 2]]);
+    await store.transact('set', baseline, {
+      expectedVersion: 1,
+      apply(state) {
+        state.draft = draft;
+      },
+    });
+    const saved = await store.read('set', baseline, { history: true });
+    expect(saved.draft).toEqual(draft);
+    expect(saved.revisions[0].entries).toEqual(baseline().entries);
+    expect(saved.history).toEqual([
+      {
+        revision: 1,
+        createdBy: snapshot(1).createdBy,
+        createdAt: snapshot(1).createdAt,
+      },
+    ]);
+    await expect(
+      store.transact('set', baseline, {
+        expectedVersion: 2,
+        apply(state) {
+          state.revisions[0].entries.set('item', 3);
+        },
+      })
+    ).rejects.toThrow('Form publication revisions are append-only');
   });
 
   it('rejects a stale edit before querying snapshots and rolls back and releases', async () => {

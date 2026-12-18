@@ -75,10 +75,17 @@ The `@esheet/core/form-publication` subpath provides a MySQL-backed store for
 drafts and append-only publication snapshots. Hosts supply a connection,
 serialization, validation, and authorization. Initialize new tables with
 `FORM_PUBLICATION_MYSQL_DDL`. If you already created the tables from the preview
-DDL, migrate `set_id` to `VARBINARY(128)` in both tables before using this version;
-`CREATE TABLE IF NOT EXISTS` does not update existing columns.
+DDL, migrate the keys to `set_id VARBINARY(128)` and `form_id VARBINARY(512)`
+in both tables before using this version; `CREATE TABLE IF NOT EXISTS` does
+not update existing columns.
 
 Set IDs are 1 to 128 printable ASCII characters and compare byte for byte.
+Form IDs are 1 to 128 Unicode characters, with no case folding or normalization;
+use an `utf8mb4` connection. The default encoding is JSON. For values that
+do not round-trip through plain JSON, provide deterministic `encodeDraft` and
+`encodeRevision` callbacks as needed and matching decoders. The store includes
+revision number, author, and creation time in the encoded revision object.
+
 Pass `scope: 'draft'` on a transaction mutation that only changes the draft.
 The callback and result then include only the baseline and current publication
 snapshots. Omit `scope` for publish or rollback operations that need full history.
