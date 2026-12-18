@@ -80,10 +80,9 @@ in both tables and add the stored `created_by` and `created_at` columns
 from the revision DDL before using this version. `CREATE TABLE IF NOT EXISTS`
 does not update existing tables.
 
-Pool adapters should implement `discard()` using their driver's connection
-destruction method (for example, mysql2's `destroy()`). If rollback fails,
-the store never releases that connection back to the pool, even when the
-adapter does not implement `discard()`.
+Pool adapters must implement `discard()` using their driver's connection
+destruction method (for example, mysql2's `destroy()`). The store calls it
+instead of releasing the connection back to the pool when rollback fails.
 
 Set IDs are 1 to 128 printable ASCII characters and compare byte for byte.
 Form IDs are 1 to 128 Unicode characters, with no case folding or normalization;

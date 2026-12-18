@@ -42,7 +42,7 @@ export interface FormPublicationConnection {
   rollback(): Promise<void>;
   release(): void;
   /** Permanently close the connection without making it available for reuse. */
-  discard?(): void;
+  discard(): void;
 }
 
 export const FORM_PUBLICATION_MYSQL_DDL = [
@@ -173,7 +173,7 @@ export function createFormPublicationStore<
         reusable = false;
         console.error('Form publication rollback failed', rollbackError);
         try {
-          connection.discard?.();
+          connection.discard();
         } catch (discardError) {
           console.error(
             'Form publication connection discard failed',
