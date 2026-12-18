@@ -76,8 +76,14 @@ drafts and append-only publication snapshots. Hosts supply a connection,
 serialization, validation, and authorization. Initialize new tables with
 `FORM_PUBLICATION_MYSQL_DDL`. If you already created the tables from the preview
 DDL, migrate the keys to `set_id VARBINARY(128)` and `form_id VARBINARY(512)`
-in both tables before using this version; `CREATE TABLE IF NOT EXISTS` does
-not update existing columns.
+in both tables and add the stored `created_by` and `created_at` columns
+from the revision DDL before using this version. `CREATE TABLE IF NOT EXISTS`
+does not update existing tables.
+
+Pool adapters should implement `discard()` using their driver's connection
+destruction method (for example, mysql2's `destroy()`). If rollback fails,
+the store never releases that connection back to the pool, even when the
+adapter does not implement `discard()`.
 
 Set IDs are 1 to 128 printable ASCII characters and compare byte for byte.
 Form IDs are 1 to 128 Unicode characters, with no case folding or normalization;

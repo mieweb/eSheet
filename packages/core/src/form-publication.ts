@@ -41,6 +41,8 @@ export interface FormPublicationConnection {
   commit(): Promise<void>;
   rollback(): Promise<void>;
   release(): void;
+  /** Permanently close the connection without making it available for reuse. */
+  discard?(): void;
 }
 
 export const FORM_PUBLICATION_MYSQL_DDL = [
@@ -59,6 +61,8 @@ export const FORM_PUBLICATION_MYSQL_DDL = [
     revision INT UNSIGNED NOT NULL,
     definition_json LONGTEXT NOT NULL,
     snapshot_json LONGTEXT NOT NULL,
+    created_by LONGTEXT GENERATED ALWAYS AS (JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.createdBy'))) STORED,
+    created_at LONGTEXT GENERATED ALWAYS AS (JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.createdAt'))) STORED,
     PRIMARY KEY (set_id, form_id, revision)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
 ] as const;
@@ -156,6 +160,7 @@ export function createFormPublicationStore<
     work: (connection: FormPublicationConnection) => Promise<T>
   ): Promise<T> {
     const connection = await connect();
+    let reusable = true;
     try {
       await connection.beginTransaction();
       const result = await work(connection);
@@ -165,11 +170,20 @@ export function createFormPublicationStore<
       try {
         await connection.rollback();
       } catch (rollbackError) {
+        reusable = false;
         console.error('Form publication rollback failed', rollbackError);
+        try {
+          connection.discard?.();
+        } catch (discardError) {
+          console.error(
+            'Form publication connection discard failed',
+            discardError
+          );
+        }
       }
       throw error;
     } finally {
-      connection.release();
+      if (reusable) connection.release();
     }
   }
 
@@ -208,10 +222,7 @@ export function createFormPublicationStore<
         const state = stateFor(row, snapshots);
         if (selection.history) {
           const history = await connection.query(
-            `SELECT revision,
-              JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.createdBy')) AS created_by,
-              JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.createdAt')) AS created_at
-             FROM esheet_form_revision WHERE set_id = ? AND form_id = ? ORDER BY revision`,
+            'SELECT revision, created_by, created_at FROM esheet_form_revision WHERE set_id = ? AND form_id = ? ORDER BY revision',
             key
           );
           state.history = history.map((row) => ({

@@ -13,6 +13,11 @@ type FormRow = {
   published_revision: number;
   draft_source: unknown;
 };
+type RevisionRow = {
+  snapshot_json: string;
+  created_by: string;
+  created_at: string;
+};
 
 function snapshot(revision: number): Revision {
   return {
@@ -26,7 +31,7 @@ function snapshot(revision: number): Revision {
 function fixture() {
   let committed = {
     forms: new Map<string, FormRow>(),
-    revisions: new Map<string, Map<number, string>>(),
+    revisions: new Map<string, Map<number, RevisionRow>>(),
   };
   let working = committed;
   const query = vi.fn<FormPublicationConnection['query']>(
@@ -51,29 +56,37 @@ function fixture() {
         const revisions = working.revisions.get(key) ?? new Map();
         const revision = Number(values[2]);
         if (revisions.has(revision)) throw new Error('Duplicate revision');
-        revisions.set(revision, String(values[4]));
+        const snapshot_json = String(values[4]);
+        const { createdBy, createdAt }: FormRevision =
+          JSON.parse(snapshot_json);
+        revisions.set(revision, {
+          snapshot_json,
+          created_by: createdBy,
+          created_at: createdAt,
+        });
         working.revisions.set(key, revisions);
         return [];
       }
       if (
         sql.startsWith('SELECT snapshot_json') ||
-        sql.includes('JSON_EXTRACT')
+        sql.startsWith('SELECT revision, created_by, created_at')
       ) {
         const revisions = [...(working.revisions.get(key) ?? [])].sort(
           ([a], [b]) => a - b
         );
-        if (sql.includes('JSON_EXTRACT')) {
-          return revisions.map(([revision, json]) => {
-            const { createdBy, createdAt }: Revision = JSON.parse(json);
-            return { revision, created_by: createdBy, created_at: createdAt };
-          });
+        if (sql.startsWith('SELECT revision, created_by, created_at')) {
+          return revisions.map(([revision, { created_by, created_at }]) => ({
+            revision,
+            created_by,
+            created_at,
+          }));
         }
         return revisions
           .filter(
             ([revision]) =>
               !sql.includes(' IN (') || values.slice(2).includes(revision)
           )
-          .map(([, snapshot_json]) => ({ snapshot_json }));
+          .map(([, { snapshot_json }]) => ({ snapshot_json }));
       }
       if (sql.startsWith('UPDATE esheet_form ')) {
         working.forms.set(key, {
@@ -98,6 +111,7 @@ function fixture() {
       working = committed;
     }),
     release: vi.fn(),
+    discard: vi.fn(),
   } satisfies FormPublicationConnection;
   const baseline = vi.fn(() => snapshot(1));
   const stale = new Error('Stale edit');
@@ -186,6 +200,9 @@ describe('form publication store', () => {
 
     expect(state.revisions).toEqual([snapshot(1), snapshot(2), snapshot(4)]);
     expect(connection.query.mock.calls[0][0]).toMatch(/LOCK IN SHARE MODE$/);
+    expect(connection.query.mock.calls[2][0]).toMatch(
+      /^SELECT revision, created_by, created_at FROM esheet_form_revision/
+    );
     expect(decodeRevision).toHaveBeenCalledTimes(3);
     expect(state.history).toEqual(
       [1, 2, 3, 4].map((n) => {
@@ -195,7 +212,7 @@ describe('form publication store', () => {
     );
   });
 
-  it('preserves the original error and reports a rollback failure', async () => {
+  it('preserves the original error and discards the connection on rollback failure', async () => {
     const { baseline, connection, stale, store } = fixture();
     const rollbackError = new Error('Connection lost');
     connection.rollback.mockRejectedValueOnce(rollbackError);
@@ -208,7 +225,8 @@ describe('form publication store', () => {
         'Form publication rollback failed',
         rollbackError
       );
-      expect(connection.release).toHaveBeenCalledOnce();
+      expect(connection.discard).toHaveBeenCalledOnce();
+      expect(connection.release).not.toHaveBeenCalled();
     } finally {
       log.mockRestore();
     }
