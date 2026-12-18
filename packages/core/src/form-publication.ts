@@ -1,0 +1,223 @@
+export interface FormRevision {
+  revision: number;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface FormPublicationState<Draft, Revision extends FormRevision> {
+  version: number;
+  publishedRevision: number;
+  draft: Draft | null;
+  revisions: Revision[];
+  history?: FormRevision[];
+}
+
+export interface FormPublicationStore<Draft, Revision extends FormRevision> {
+  read(
+    setId: string,
+    baseline: () => Revision,
+    selection?: { revision?: number; history?: boolean }
+  ): Promise<FormPublicationState<Draft, Revision>>;
+  transact(
+    setId: string,
+    baseline: () => Revision,
+    mutation?: {
+      expectedVersion: number;
+      apply: (
+        state: FormPublicationState<Draft, Revision>
+      ) => void | Promise<void>;
+    }
+  ): Promise<FormPublicationState<Draft, Revision>>;
+}
+
+type Row = Record<string, unknown>;
+
+export interface FormPublicationConnection {
+  query(sql: string, values: readonly unknown[]): Promise<readonly Row[]>;
+  beginTransaction(): Promise<void>;
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+  release(): void;
+}
+
+export const FORM_PUBLICATION_MYSQL_DDL = [
+  `CREATE TABLE IF NOT EXISTS esheet_form (
+    set_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    form_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    edit_version INT UNSIGNED NOT NULL,
+    published_revision INT UNSIGNED NOT NULL,
+    draft_json LONGTEXT NULL,
+    draft_bundle_json LONGTEXT NULL,
+    PRIMARY KEY (set_id, form_id)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+  `CREATE TABLE IF NOT EXISTS esheet_form_revision (
+    set_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    form_id VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    revision INT UNSIGNED NOT NULL,
+    definition_json LONGTEXT NOT NULL,
+    snapshot_json LONGTEXT NOT NULL,
+    PRIMARY KEY (set_id, form_id, revision)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
+] as const;
+
+export function createFormPublicationStore<
+  Draft,
+  Revision extends FormRevision
+>(
+  connect: () => Promise<FormPublicationConnection>,
+  formId: string,
+  codec: {
+    decodeDraft: (value: string) => Draft;
+    decodeRevision: (value: string) => Revision;
+    draftDefinition: (draft: Draft) => string;
+    revisionDefinition: (revision: Revision) => string;
+    staleEdit: () => Error;
+  }
+): FormPublicationStore<Draft, Revision> {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(formId))
+    throw new Error('Invalid form ID');
+  const selectState =
+    'SELECT edit_version AS version, published_revision, draft_bundle_json AS draft_source FROM esheet_form WHERE set_id = ? AND form_id = ?';
+  const selectRevision =
+    'SELECT snapshot_json FROM esheet_form_revision WHERE set_id = ? AND form_id = ?';
+
+  function stateFor(
+    row: Row,
+    snapshots: readonly Row[]
+  ): FormPublicationState<Draft, Revision> {
+    return {
+      version: Number(row.version),
+      publishedRevision: Number(row.published_revision),
+      draft:
+        row.draft_source == null
+          ? null
+          : codec.decodeDraft(String(row.draft_source)),
+      revisions: snapshots.map((row) =>
+        codec.decodeRevision(String(row.snapshot_json))
+      ),
+    };
+  }
+
+  async function inTransaction<T>(
+    work: (connection: FormPublicationConnection) => Promise<T>
+  ): Promise<T> {
+    const connection = await connect();
+    try {
+      await connection.beginTransaction();
+      const result = await work(connection);
+      await connection.commit();
+      return result;
+    } catch (error) {
+      await connection.rollback();
+      throw error;
+    } finally {
+      connection.release();
+    }
+  }
+
+  async function insertRevision(
+    connection: FormPublicationConnection,
+    setId: string,
+    revision: Revision
+  ): Promise<void> {
+    await connection.query(
+      'INSERT INTO esheet_form_revision (set_id, form_id, revision, definition_json, snapshot_json) VALUES (?, ?, ?, ?, ?)',
+      [
+        setId,
+        formId,
+        revision.revision,
+        codec.revisionDefinition(revision),
+        JSON.stringify(revision),
+      ]
+    );
+  }
+
+  const store: FormPublicationStore<Draft, Revision> = {
+    async read(setId, baseline, selection = {}) {
+      const state = await inTransaction(async (connection) => {
+        const key = [setId, formId];
+        const [row] = await connection.query(selectState, key);
+        if (!row) return null;
+        const wanted = [
+          ...new Set([
+            1,
+            Number(row.published_revision),
+            ...(selection.revision ? [selection.revision] : []),
+          ]),
+        ];
+        const snapshots = await connection.query(
+          `${selectRevision} AND revision IN (${wanted
+            .map(() => '?')
+            .join(', ')}) ORDER BY revision`,
+          [...key, ...wanted]
+        );
+        const state = stateFor(row, snapshots);
+        if (selection.history) {
+          const history = await connection.query(
+            `SELECT revision,
+              JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.createdBy')) AS created_by,
+              JSON_UNQUOTE(JSON_EXTRACT(snapshot_json, '$.createdAt')) AS created_at
+             FROM esheet_form_revision WHERE set_id = ? AND form_id = ? ORDER BY revision`,
+            key
+          );
+          state.history = history.map((row) => ({
+            revision: Number(row.revision),
+            createdBy: String(row.created_by),
+            createdAt: String(row.created_at),
+          }));
+        }
+        return state;
+      });
+      if (state) return state;
+      await store.transact(setId, baseline);
+      return store.read(setId, baseline, selection);
+    },
+    transact(setId, baseline, mutation) {
+      return inTransaction(async (connection) => {
+        const key = [setId, formId];
+        await connection.query(
+          `INSERT INTO esheet_form (set_id, form_id, edit_version, published_revision)
+           VALUES (?, ?, 1, 1) ON DUPLICATE KEY UPDATE set_id = set_id`,
+          key
+        );
+        const [row] = await connection.query(`${selectState} FOR UPDATE`, key);
+        if (!row)
+          throw new Error('Form publication state initialization failed');
+        const snapshots = await connection.query(
+          `${selectRevision} ORDER BY revision`,
+          key
+        );
+        const state = stateFor(row, snapshots);
+        if (!state.revisions.length) {
+          const first = baseline();
+          if (first.revision !== 1)
+            throw new Error('Form baseline must be revision 1');
+          await insertRevision(connection, setId, first);
+          state.revisions.push(first);
+        }
+        if (mutation) {
+          if (state.version !== mutation.expectedVersion)
+            throw codec.staleEdit();
+          const previousCount = state.revisions.length;
+          await mutation.apply(state);
+          state.version = mutation.expectedVersion + 1;
+          for (const revision of state.revisions.slice(previousCount)) {
+            await insertRevision(connection, setId, revision);
+          }
+          await connection.query(
+            'UPDATE esheet_form SET edit_version = ?, published_revision = ?, draft_json = ?, draft_bundle_json = ? WHERE set_id = ? AND form_id = ?',
+            [
+              state.version,
+              state.publishedRevision,
+              state.draft === null ? null : codec.draftDefinition(state.draft),
+              state.draft === null ? null : JSON.stringify(state.draft),
+              ...key,
+            ]
+          );
+        }
+        return state;
+      });
+    },
+  };
+  return store;
+}

@@ -20,6 +20,11 @@
   "types": "./dist/index.d.ts",
   "exports": {
     "./package.json": "./package.json",
+    "./form-publication": {
+      "@esheet/source": "./src/form-publication.ts",
+      "types": "./dist/form-publication.d.ts",
+      "import": "./dist/form-publication.js"
+    },
     ".": {
       "@esheet/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
