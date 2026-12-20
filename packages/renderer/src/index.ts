@@ -10,6 +10,10 @@ export {
   type ResponseFormat,
 } from './lib/EsheetRenderer.js';
 export type { FieldProvider } from '@esheet/fields';
+export {
+  FieldComponentsContext,
+  type RendererFieldComponents,
+} from './lib/components/FieldNode.js';
 export { createDocumentPickerProvider } from '@esheet/fields';
 export type {
   DocumentPicker,
