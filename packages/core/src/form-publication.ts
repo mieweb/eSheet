@@ -326,7 +326,9 @@ export function createFormPublicationStore<
               state.publishedRevision,
               state.draft === null ? null : codec.draftDefinition(state.draft),
               state.draft === null ? null : serializeDraft(state.draft),
-              state.metadata === undefined ? null : JSON.stringify(state.metadata),
+              state.metadata === undefined
+                ? null
+                : JSON.stringify(state.metadata),
               ...key,
             ]
           );
