@@ -8,6 +8,7 @@ export interface FormPublicationState<Draft, Revision extends FormRevision> {
   version: number;
   publishedRevision: number;
   draft: Draft | null;
+  metadata?: Record<string, unknown>;
   revisions: Revision[];
   history?: FormRevision[];
 }
@@ -53,6 +54,7 @@ export const FORM_PUBLICATION_MYSQL_DDL = [
     published_revision INT UNSIGNED NOT NULL,
     draft_json LONGTEXT NULL,
     draft_bundle_json LONGTEXT NULL,
+    metadata_json LONGTEXT NULL,
     PRIMARY KEY (set_id, form_id)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`,
   `CREATE TABLE IF NOT EXISTS esheet_form_revision (
@@ -86,7 +88,7 @@ export function createFormPublicationStore<
   if (!formId || [...formId].length > 128 || /\p{Surrogate}/u.test(formId))
     throw new Error('Invalid form ID');
   const selectState =
-    'SELECT edit_version AS version, published_revision, draft_bundle_json AS draft_source FROM esheet_form WHERE set_id = ? AND form_id = ?';
+    'SELECT edit_version AS version, published_revision, draft_bundle_json AS draft_source, metadata_json FROM esheet_form WHERE set_id = ? AND form_id = ?';
   const selectRevision =
     'SELECT snapshot_json FROM esheet_form_revision WHERE set_id = ? AND form_id = ?';
 
@@ -155,6 +157,9 @@ export function createFormPublicationStore<
         row.draft_source == null
           ? null
           : codec.decodeDraft(String(row.draft_source)),
+      ...(row.metadata_json == null
+        ? {}
+        : { metadata: JSON.parse(String(row.metadata_json)) }),
       revisions: snapshots.map((row) =>
         codec.decodeRevision(String(row.snapshot_json))
       ),
@@ -315,12 +320,13 @@ export function createFormPublicationStore<
             await insertRevision(connection, setId, revision);
           }
           await connection.query(
-            'UPDATE esheet_form SET edit_version = ?, published_revision = ?, draft_json = ?, draft_bundle_json = ? WHERE set_id = ? AND form_id = ?',
+            'UPDATE esheet_form SET edit_version = ?, published_revision = ?, draft_json = ?, draft_bundle_json = ?, metadata_json = ? WHERE set_id = ? AND form_id = ?',
             [
               state.version,
               state.publishedRevision,
               state.draft === null ? null : codec.draftDefinition(state.draft),
               state.draft === null ? null : serializeDraft(state.draft),
+              state.metadata === undefined ? null : JSON.stringify(state.metadata),
               ...key,
             ]
           );

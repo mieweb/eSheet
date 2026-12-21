@@ -12,6 +12,7 @@ type FormRow = {
   version: number;
   published_revision: number;
   draft_source: unknown;
+  metadata_json?: unknown;
 };
 type RevisionRow = {
   snapshot_json: string;
@@ -37,7 +38,7 @@ function fixture() {
   const query = vi.fn<FormPublicationConnection['query']>(
     async (sql, values) => {
       const key = JSON.stringify(
-        sql.startsWith('UPDATE') ? values.slice(4) : values.slice(0, 2)
+        sql.startsWith('UPDATE') ? values.slice(-2) : values.slice(0, 2)
       );
       if (sql.startsWith('INSERT INTO esheet_form ')) {
         if (!working.forms.has(key))
@@ -45,6 +46,7 @@ function fixture() {
             version: 1,
             published_revision: 1,
             draft_source: null,
+            metadata_json: null,
           });
         return [];
       }
@@ -93,6 +95,7 @@ function fixture() {
           version: Number(values[0]),
           published_revision: Number(values[1]),
           draft_source: values[3],
+          metadata_json: values[4],
         });
         return [];
       }
