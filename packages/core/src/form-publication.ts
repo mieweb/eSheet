@@ -78,8 +78,10 @@ export function createFormPublicationStore<
   codec: {
     decodeDraft: (value: string) => Draft;
     decodeRevision: (value: string) => Revision;
+    decodeMetadata?: (value: string) => Record<string, unknown>;
     encodeDraft?: (draft: Draft) => unknown;
     encodeRevision?: (revision: Revision) => Record<string, unknown>;
+    encodeMetadata?: (metadata: Record<string, unknown>) => unknown;
     draftDefinition: (draft: Draft) => string;
     revisionDefinition: (revision: Revision) => string;
     staleEdit: () => Error;
@@ -87,6 +89,10 @@ export function createFormPublicationStore<
 ): FormPublicationStore<Draft, Revision> {
   if (!formId || [...formId].length > 128 || /\p{Surrogate}/u.test(formId))
     throw new Error('Invalid form ID');
+  if (Boolean(codec.encodeMetadata) !== Boolean(codec.decodeMetadata))
+    throw new Error(
+      'Form metadata encoder and decoder must be provided together'
+    );
   const selectState =
     'SELECT edit_version AS version, published_revision, draft_bundle_json AS draft_source, metadata_json FROM esheet_form WHERE set_id = ? AND form_id = ?';
   const selectRevision =
@@ -115,6 +121,66 @@ export function createFormPublicationStore<
         throw new Error('Form revision must serialize to a JSON object');
       return { ...value, revision: number, createdBy, createdAt };
     });
+  }
+
+  function serializeMetadata(metadata: Record<string, unknown>): string {
+    const encoded = codec.encodeMetadata
+      ? codec.encodeMetadata(metadata)
+      : metadata;
+    const ancestors = new Set<object>();
+
+    function validate(value: unknown): void {
+      if (
+        value === null ||
+        typeof value === 'string' ||
+        typeof value === 'boolean'
+      )
+        return;
+      if (typeof value === 'number') {
+        if (Number.isFinite(value) && !Object.is(value, -0)) return;
+      } else if (Array.isArray(value)) {
+        if (ancestors.has(value))
+          throw new Error('Form metadata must not contain cycles');
+        if (
+          Object.keys(value).length !== value.length ||
+          Object.getOwnPropertySymbols(value).length ||
+          Object.getOwnPropertyNames(value).length !== value.length + 1
+        )
+          throw new Error('Form metadata must serialize to JSON');
+        ancestors.add(value);
+        for (let index = 0; index < value.length; index++) {
+          if (!Object.prototype.hasOwnProperty.call(value, index))
+            throw new Error('Form metadata must serialize to JSON');
+          validate(value[index]);
+        }
+        ancestors.delete(value);
+        return;
+      } else if (typeof value === 'object') {
+        const prototype = Object.getPrototypeOf(value);
+        if (prototype !== Object.prototype && prototype !== null)
+          throw new Error('Form metadata must serialize to JSON');
+        if (ancestors.has(value))
+          throw new Error('Form metadata must not contain cycles');
+        const names = Object.getOwnPropertyNames(value);
+        if (
+          names.length !== Object.keys(value).length ||
+          Object.getOwnPropertySymbols(value).length
+        )
+          throw new Error('Form metadata must serialize to JSON');
+        ancestors.add(value);
+        for (const name of names)
+          validate((value as Record<string, unknown>)[name]);
+        ancestors.delete(value);
+        return;
+      }
+      throw new Error('Form metadata must serialize to JSON');
+    }
+
+    validate(encoded);
+    const json = JSON.stringify(encoded);
+    if (json === undefined)
+      throw new Error('Form metadata must serialize to JSON');
+    return json;
   }
 
   function formKey(setId: string): [string, string] {
@@ -159,7 +225,11 @@ export function createFormPublicationStore<
           : codec.decodeDraft(String(row.draft_source)),
       ...(row.metadata_json == null
         ? {}
-        : { metadata: JSON.parse(String(row.metadata_json)) }),
+        : {
+            metadata: codec.decodeMetadata
+              ? codec.decodeMetadata(String(row.metadata_json))
+              : JSON.parse(String(row.metadata_json)),
+          }),
       revisions: snapshots.map((row) =>
         codec.decodeRevision(String(row.snapshot_json))
       ),
@@ -277,11 +347,19 @@ export function createFormPublicationStore<
         }
         if (mutation) {
           const previousPublication = state.publishedRevision;
+          const previousMetadata =
+            state.metadata === undefined
+              ? undefined
+              : serializeMetadata(state.metadata);
           const previousSnapshots = state.revisions.map(
             (revision) =>
               [revision.revision, serializeRevision(revision)] as const
           );
           await mutation.apply(state);
+          const metadata =
+            state.metadata === undefined
+              ? undefined
+              : serializeMetadata(state.metadata);
           if (
             state.revisions.length < previousSnapshots.length ||
             previousSnapshots.some(
@@ -294,9 +372,11 @@ export function createFormPublicationStore<
           const appended = state.revisions.slice(previousSnapshots.length);
           if (
             draftOnly &&
-            (appended.length || state.publishedRevision !== previousPublication)
+            (appended.length ||
+              state.publishedRevision !== previousPublication ||
+              metadata !== previousMetadata)
           )
-            throw new Error('Draft edits cannot change publications');
+            throw new Error('Draft edits cannot change publication state');
           if (
             !state.revisions.some(
               ({ revision }) => revision === state.publishedRevision
@@ -326,9 +406,7 @@ export function createFormPublicationStore<
               state.publishedRevision,
               state.draft === null ? null : codec.draftDefinition(state.draft),
               state.draft === null ? null : serializeDraft(state.draft),
-              state.metadata === undefined
-                ? null
-                : JSON.stringify(state.metadata),
+              metadata ?? null,
               ...key,
             ]
           );

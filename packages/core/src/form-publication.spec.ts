@@ -341,6 +341,47 @@ describe('form publication store', () => {
     ).rejects.toThrow('Form publication revisions are append-only');
   });
 
+  it('round-trips custom metadata and rejects lossy JSON metadata', async () => {
+    type Metadata = { tags: Map<string, number> };
+    const { baseline, connection, stale } = fixture();
+    const store = createFormPublicationStore<string, Revision>(
+      async () => connection,
+      'metadata',
+      {
+        decodeDraft: (json) => JSON.parse(json),
+        decodeRevision: (json) => JSON.parse(json),
+        encodeMetadata: (metadata) => ({
+          tags: [...(metadata as Metadata).tags],
+        }),
+        decodeMetadata: (json) => {
+          const { tags } = JSON.parse(json);
+          return { tags: new Map(tags) };
+        },
+        draftDefinition: JSON.stringify,
+        revisionDefinition: (revision) => JSON.stringify(revision.definition),
+        staleEdit: () => stale,
+      }
+    );
+    const tags = new Map([['reviewed', 1]]);
+    await store.transact('set', baseline, {
+      expectedVersion: 1,
+      apply(state) {
+        state.metadata = { tags };
+      },
+    });
+    expect((await store.read('set', baseline)).metadata).toEqual({ tags });
+
+    const defaultStore = fixture().store;
+    await expect(
+      defaultStore.transact('set', baseline, {
+        expectedVersion: 1,
+        apply(state) {
+          state.metadata = { tags };
+        },
+      })
+    ).rejects.toThrow('Form metadata must serialize to JSON');
+  });
+
   it('rejects a stale edit before querying snapshots and rolls back and releases', async () => {
     const { baseline, connection, stale, store } = fixture();
     await store.transact('set', baseline);
@@ -403,8 +444,30 @@ describe('form publication store', () => {
         scope: 'draft',
         apply: publish(5),
       })
-    ).rejects.toThrow('Draft edits cannot change publications');
+    ).rejects.toThrow('Draft edits cannot change publication state');
     expect(await store.read('set', baseline)).toEqual(updated);
+  });
+
+  it('rejects metadata changes in draft-only transactions', async () => {
+    const { baseline, store } = fixture();
+    const initialized = await store.transact('set', baseline, {
+      expectedVersion: 1,
+      apply(state) {
+        state.metadata = { tags: ['original'] };
+      },
+    });
+
+    await expect(
+      store.transact('set', baseline, {
+        expectedVersion: 2,
+        scope: 'draft',
+        apply(state) {
+          (state.metadata as { tags: string[] }).tags.push('changed');
+          state.draft = 'updated';
+        },
+      })
+    ).rejects.toThrow('Draft edits cannot change publication state');
+    expect(await store.read('set', baseline)).toEqual(initialized);
   });
 
   it.each<[string, (state: State) => void]>([

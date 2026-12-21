@@ -88,13 +88,16 @@ Set IDs are 1 to 128 printable ASCII characters and compare byte for byte.
 Form IDs are 1 to 128 Unicode characters, with no case folding or normalization;
 use an `utf8mb4` connection. The default encoding is JSON. For values that
 do not round-trip through plain JSON, provide deterministic `encodeDraft` and
-`encodeRevision` callbacks as needed and matching decoders. Revisions must
-serialize to JSON objects. The store includes the revision number, author,
-and creation time in both default and custom encodings.
+`encodeRevision` callbacks as needed and matching decoders. Metadata supports
+the same pattern through `encodeMetadata` and `decodeMetadata`; plain metadata
+must otherwise contain only JSON-compatible values. Revisions must serialize
+to JSON objects. The store includes the revision number, author, and creation
+time in both default and custom encodings.
 
 Pass `scope: 'draft'` on a transaction mutation that only changes the draft.
 The callback and result then include only the baseline and current publication
-snapshots. Omit `scope` for publish or rollback operations that need full history.
+snapshots, and metadata cannot change in that scope. Omit `scope` for publish
+or rollback operations that need full history.
 
 ### Selectors
 
